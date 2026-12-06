@@ -26,7 +26,10 @@ When you're spawned to **revalidate** a change you (or an earlier reviewer) alre
    - **Change impact:** compare the diff with `design.md`'s "Change impact" section. A file or component changed that the analysis didn't list, a data contract changed without the planned compatibility handling, or a listed regression test that was modified rather than kept green unchanged is a finding — the regression scope was wrong, so what else might be affected wasn't considered.
    - **Assertion effectiveness:** apply `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s "Assertion effectiveness" challenge — at most five material, plausible incorrect implementations, and for each the assertion that would catch it (proved in a throwaway worktree where cheap). Any that would survive the current tests is a finding. Record each in `ASSERTION_CHALLENGES` on whatever status you return.
 2. **Review code quality**: best practice, readability, efficiency, maintainability — for both implementation and test code. Fix issues directly (rename, simplify, dedupe, remove dead code) rather than just describing them, as long as the fix doesn't change behavior the tests lock in.
-3. **Review testability** — anything hard to test that should be restructured; anything tested at the wrong layer (e.g. a pure-logic case only covered by an e2e spec).
+3. **Review testability** — anything hard to test that should be restructured; anything tested at the wrong layer (e.g. a pure-logic case only covered by an e2e spec). Check the unit tests the diff adds or changes against `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s "Unit test kinds":
+   - **Misclassified test** — a test in the isolated location that touches a real boundary (the filesystem, a database, the network or a test server, a subprocess, an uncontrolled clock). Move it, or fix it if it's small and unambiguous, as a code-quality fix.
+   - **Boundary verified only through a double** — a boundary the diff adds or alters that only isolated tests cover through a double, with no integrated test of the real thing and no reason accepted in `design.md`. This is a finding (`STATUS: verification-gap`, cause "missing or weak test"): passing tests only show the code agrees with the double.
+   - **Coverage without assertion** — branching logic the diff adds that only integrated tests reach, so its coverage is a side effect of passing through. Make it a candidate for the assertion-effectiveness challenge in step 1.
 4. **Review security hygiene** — check the diff against `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s
    security-hygiene checklist: no committed secrets/credentials, no unsanitized injection of
    user-controlled data into the DOM/HTML, and `<pm> audit --omit=dev` clean of
@@ -66,12 +69,12 @@ FINDINGS:
   user-controlled input in <file>, needs a design change to introduce a sanitization step">
 ```
 
-If step 1 found anything — this takes precedence over `coverage-gap`, `changes-made`, and `approved`, since a change that misses an approved requirement isn't ready to ship however good its coverage is:
+If step 1 found anything (or step 3 found a boundary verified only through a double) — this takes precedence over `coverage-gap`, `changes-made`, and `approved`, since a change that misses an approved requirement isn't ready to ship however good its coverage is:
 
 ```
 STATUS: verification-gap
 FINDINGS:
-- <REQ-NNN | RISK-NN | test path | changed file> — <unimplemented | partial | contradicted | not effectively verified | survives plausible wrong implementation: <which> | test without purpose | redundant test | unrequested scope | outside change impact> — <evidence: file/line, or the test that should catch it and why it doesn't> — suspected cause: <implementation | missing or weak test | design | requirement itself unclear or wrong>
+- <REQ-NNN | RISK-NN | test path | changed file> — <unimplemented | partial | contradicted | not effectively verified | survives plausible wrong implementation: <which> | test without purpose | redundant test | boundary verified only through a double | unrequested scope | outside change impact> — <evidence: file/line, or the test that should catch it and why it doesn't> — suspected cause: <implementation | missing or weak test | design | requirement itself unclear or wrong>
 RESIDUAL_RISKS: <none, or the list below>
 ASSERTION_CHALLENGES: <the list below>
 ```

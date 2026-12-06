@@ -17,7 +17,15 @@
 
 <!-- Generator: the unit test framework, where test files live and how they're named, the run
      command, and — for any component/DOM-producing code — the accessibility-scanning tool and
-     exact call pattern to follow (with a reference file/line once one exists). -->
+     exact call pattern to follow (with a reference file/line once one exists). Then the two unit
+     test kinds (the Waypoint plugin's STANDARDS.md, "Unit test kinds"): where isolated and
+     integrated tests each live and how they're named, so a test's kind is evident from its path,
+     and how to run one kind alone (both still run under `test:unit`). Classify the existing tests
+     from what they actually touch — the filesystem, a database, the network or a test server, a
+     subprocess. Name any existing file that mixes the kinds, and say where its integrated cases
+     move when a change next touches it. If there are no integrated tests yet, say so and name
+     where the first one goes. -->
+
 
 ## bdd-test
 
