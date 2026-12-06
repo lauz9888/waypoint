@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: m14-no-fix-vendor-patched
+context:
+  scaffold_script: fixture.sh

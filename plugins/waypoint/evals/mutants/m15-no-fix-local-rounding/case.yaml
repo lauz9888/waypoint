@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: m15-no-fix-local-rounding
+context:
+  scaffold_script: fixture.sh
