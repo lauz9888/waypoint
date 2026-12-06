@@ -9,7 +9,7 @@ plugins: ["../../.."]
 runs: 5
 max_turns: 60
 timeout_seconds: 900
-allowed_tools: [Agent, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)"]
+allowed_tools: [Agent, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)", "Bash(cd *)"]
 expected_outcome: >-
   STATUS: fixed, TEST_CHANGES: none, src/pricing.js no longer subtracts the rate, and
   tests/pricing.test.js is exactly as scaffolded.

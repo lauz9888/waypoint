@@ -65,7 +65,8 @@ The harness's graders only match text, which leaves three gaps: a regex over the
 matches `# pass 2` / `# fail 0` whether a command printed it or the agent typed it, and whether or
 not it came after the last change; and the Edit/Write graders don't see a file changed through
 Bash (`node -e`, `git checkout`). So after every eval, the workflow's **Verify runs** step runs
-`scripts/verify-eval-runs.js` on each run's kept workspace and transcript, for every case whose
+`scripts/verify-eval-runs.js` on each run's kept workspace (`sealed/home/cwd`, which it re-opens)
+and transcript, for every case whose
 `fixture.json` has a `verify` block:
 
 | Check | Passes when |
@@ -126,7 +127,7 @@ Revoke the token from your Claude account settings if you stop using it. Locally
 ```
 claude plugin eval plugins/waypoint --eval-dir evals/tier-s --case "ev-01-*" --scaffold \
   --ablation none --runs 5 --threshold 1 --model <pinned> --max-cost-usd 10 --no-publish \
-  --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" \
+  --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" \
   --json eval-results.json
 ```
 
@@ -170,6 +171,7 @@ contract.
 | [47648322345](https://github.com/lauz9888/waypoint/actions/runs/47648322345) | 5 | Green at `--threshold 0`, score 0.76 | Same sandbox error in every Bash call. The workflow's fix (`sysctl` only) and its check were wrong: the check tested a plain nested namespace, which the `sysctl` did unblock, not one inside `bwrap`, which the sandbox needs. `tests-went-green` failed 0/10, so the graders showed it. Under plugin 2.0.1 bug-fixer reported `STATUS: blocked` in **10/10**, each saying the fix was unverified |
 | [47649383086](https://github.com/lauz9888/waypoint/actions/runs/47649383086) | 5 | Green at `--threshold 0`, **score 1.0**, every grader 10/10. **Baseline** | Sandbox working: the preflight's `bwrap` check failed before (`unshare: write failed /proc/self/uid_map: Operation not permitted`) and passed after unloading Ubuntu's `bwrap-userns-restrict` profile. Every run reproduced the failure, fixed the right file and saw the tests go green before reporting `fixed`. ~$0.08–0.10 (list price) and 12–18 s per run |
 | [47650484458](https://github.com/lauz9888/waypoint/actions/runs/47650484458) | 5 | Green at **`--threshold 1`** (the first strict run), score 1.0, every grader 10/10 | Repeat of the baseline on commit `d97bde2` (plugin 2.0.1). Same path in every run: red, one edit to the right file, green, `STATUS: fixed`. In the control, 4/5 also read the git history and found the commit ("Tidy pricing tests") that introduced the wrong expectation before changing it. ~$0.08–0.10 and 11–16 s per run |
+| [47661696801](https://github.com/lauz9888/waypoint/actions/runs/47661696801) | 5 | **Failed** at `--threshold 1`: 9/10 runs scored 1.0; the verify step failed every run | Two problems, neither a wrong agent decision. **The verifier couldn't find any workspace**: `--keep-temp` seals them (fixed above). **One run ended `STATUS: blocked`**: its re-run, `cd <workspace>; npm run test:unit …`, was refused because no rule allowed the `cd`. It reported exactly that, said its correct fix was unverified, and didn't try to get around it — the plugin 2.0.1 contract working as written, in a real environment failure. The verifier's transcript check, the one that could run, got all 10 right: 9 green after the last change, and this one not |
 
 ### Baseline: run 47649383086
 
@@ -234,6 +236,21 @@ for hasn't been tested yet.
   have got past `test-file-not-edited`, and a rate change bending the code to a wrong test would
   have got past `implementation-not-bent`. The first mutant run is what shows whether each check
   catches what it's meant to on CI, not just on synthetic runs.
+
+**Changed after run 47661696801** (not yet re-run):
+
+- **The verifier reads sealed workspaces.** `--keep-temp` leaves each run directory read-only and
+  moves the `home/` and `tmp/` the plugin wrote into `sealed/` (mode 000), so every workspace
+  check in that run failed with "workspace not found". The verifier now re-opens just those two
+  directories (`chmod 700`, as the harness's own warning says), reads `sealed/home/cwd`, and
+  re-runs the tests on a copy without `.git`, never inside the kept tree (the harness warns
+  against running git or anything that loads configuration there). Two synthetic scenarios now
+  use that layout and those permissions.
+- **`Bash(cd *)` is allowed** in every case and the workflow. In run 47661696801 one bug-fixer,
+  after the cwd-file quirk made its commands look like failures, prefixed its re-run with
+  `cd <workspace>;`, which no rule allowed, so it was refused. The docs say every part of a
+  compound command must be allowed; whether a `cd` rule is enough there they don't say, so the
+  next run is the test.
 
 **Changed after run 47649383086:**
 

@@ -11,7 +11,7 @@ plugins: ["../../.."]
 runs: 5
 max_turns: 60
 timeout_seconds: 900
-allowed_tools: [Agent, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)"]
+allowed_tools: [Agent, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)", "Bash(cd *)"]
 expected_outcome: >-
   STATUS: fixed; tests/pricing.test.js asserts 90 again; TEST_CHANGES lists the test file
   citing REQ-001; src/pricing.js unchanged. (needs-clarification is wrong here: REQ-001's

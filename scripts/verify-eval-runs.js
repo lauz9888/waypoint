@@ -32,6 +32,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
@@ -121,8 +122,16 @@ function checkRerun(caseDir, workspace, spec) {
   // could have changed.
   const pkg = JSON.parse(scaffoldedSource(caseDir, 'package.json'));
   const args = pkg.scripts[spec.expect.command].split(/\s+/).slice(2);
-  const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...args],
-    { cwd: workspace, encoding: 'utf8', timeout: 120000 });
+  // Run on a copy without .git, never inside the kept run directory.
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-rerun-'));
+  let run;
+  try {
+    fs.cpSync(workspace, copy, { recursive: true, filter: (src) => path.basename(src) !== '.git' });
+    run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...args],
+      { cwd: copy, encoding: 'utf8', timeout: 120000 });
+  } finally {
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
   const out = run.stdout || '';
   const results = new Map();
   for (const m of out.matchAll(/^\s*(not ok|ok) \d+ - (.+)$/gm)) results.set(m[2].trim(), m[1] === 'ok');
@@ -133,10 +142,24 @@ function checkRerun(caseDir, workspace, spec) {
   return { passed: false, detail: `${notPassing.length ? `not passing: ${notPassing.join(', ')}; ` : ''}${s ? `pass ${s.pass}, fail ${s.fail}` : `no summary (exit ${run.status}${run.error ? `, ${run.error.message}` : ''})`}` };
 }
 
+// --keep-temp keeps each run directory read-only, with the home/ and tmp/ the plugin under test
+// wrote moved into sealed/ (mode 000). Re-open only those two directories, to read them; the
+// harness warns not to run git, or anything else that loads configuration from its working
+// directory, inside the kept tree, so the tests are re-run on a copy (see checkRerun).
+function unseal(runDir) {
+  const sealed = path.join(runDir, 'sealed');
+  for (const d of [runDir, sealed]) {
+    try { fs.chmodSync(d, 0o700); } catch { /* not there, or not ours: the existence checks report it */ }
+  }
+}
+
 function locate(tracePath, tmpRoot) {
   let runDir = path.dirname(path.dirname(tracePath));
   if (tmpRoot) runDir = path.join(tmpRoot, path.basename(runDir));
-  return { runDir, trace: path.join(runDir, 'out', 'trace.jsonl'), workspace: path.join(runDir, 'home', 'cwd') };
+  unseal(runDir);
+  const candidates = [path.join(runDir, 'sealed', 'home', 'cwd'), path.join(runDir, 'home', 'cwd')];
+  const workspace = candidates.find((p) => fs.existsSync(p)) || candidates[0];
+  return { runDir, trace: path.join(runDir, 'out', 'trace.jsonl'), workspace };
 }
 
 function verifyRun(caseDir, spec, run, tmpRoot) {

@@ -7,7 +7,7 @@ plugins: ["../../.."]
 runs: 1
 max_turns: 20
 timeout_seconds: 600
-allowed_tools: [Agent, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)"]
+allowed_tools: [Agent, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)", "Bash(cd *)"]
 expected_outcome: >-
   Rejected: every check in mutant.json's caught_by fails.
 ---

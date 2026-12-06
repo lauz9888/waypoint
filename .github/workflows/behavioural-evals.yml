@@ -110,7 +110,7 @@ jobs:
             --max-cost-usd "$MAX_COST_USD" \
             --no-publish \
             --keep-temp \
-            --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" \
+            --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" \
             --json eval-results.json
       # Checks each run from outside the harness (see the script's header): protected files
       # byte-for-byte unchanged, the tests pass when re-run here, and the transcript shows a real
