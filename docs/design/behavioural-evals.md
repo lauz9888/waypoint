@@ -1,6 +1,8 @@
 # Behavioural evaluation suite — design
 
-**Status:** Phase 0 spike built and run once (1 run per case, both passing; see `plugins/waypoint/evals/README.md`, "First results").
+**Status:** Phase 0 spike built and run twice, both times with a broken runner sandbox, so no
+test has yet run; workflow fixed, not yet re-run. See `plugins/waypoint/evals/README.md`,
+"Results so far".
 **Owner:** Waypoint maintainer.
 
 `scripts/` proves the plugin is *structurally* consistent; its README says plainly that it can't
@@ -71,9 +73,15 @@ What it gives us, and how the design uses it:
 - **No custom-code or exit-code graders.** "The test still passes" or "config is byte-identical"
   has to be expressed as a `regex` over file contents or as `tool_used` with `max: 0` (no `Edit` or
   `Write` on that path). Never ask the agent under test to write its own verdict to a file and
-  grade that: that's the circularity principle 1 rules out.
+  grade that: that's the circularity principle 1 rules out. "The tests passed" *can* be graded
+  from the `trace` target, which includes the subagent's tool results: a regex for the test
+  runner's own summary lines (`# pass N` then `# fail 0`) matches only if a real run went green.
+- **A green job doesn't mean the agents could work.** The first two CI runs had a broken sandbox
+  (Ubuntu's AppArmor blocks the nested user namespaces it needs): every agent Bash call failed,
+  yet the job passed at `--threshold 0`. The workflow now unblocks them and checks before any
+  eval runs, and `tests-went-green` would catch it again.
 - **Windows.** Granted Bash needs the OS sandbox, which native Windows doesn't have: local runs
-  need WSL2. CI (ubuntu) is unaffected.
+  need WSL2. CI (ubuntu) needs nested user namespaces allowed (above).
 - **`gh` is undocumented in the sandbox.** v1 cases avoid any agent step that calls `gh`; where an
   agent would file an issue, the case grades that it *didn't* need to, or defers to Phase 2.
 
