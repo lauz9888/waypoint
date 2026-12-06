@@ -40,6 +40,22 @@ jobs:
       # Granted Bash in eval runs goes through Claude Code's OS sandbox, which on Linux needs
       # bubblewrap and socat.
       - run: sudo apt-get update && sudo apt-get install -y bubblewrap socat
+      # Ubuntu's AppArmor blocks unprivileged user namespaces by default, which the sandbox needs.
+      # Without this every agent Bash call fails with "apply-seccomp: write /proc/self/setgroups
+      # ... Permission denied" (run 47647176011: no test ever ran, yet the job went green).
+      - name: Allow unprivileged user namespaces for the sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # Fail here, not silently inside the evals, if that's still blocked: the sandbox creates a
+      # user namespace inside another and maps IDs in it (which writes /proc/self/setgroups),
+      # exactly what the AppArmor restriction denies.
+      - name: Check the sandbox can start
+        run: |
+          if unshare --user --map-root-user unshare --user --map-root-user true; then
+            echo "nested user namespaces OK"
+          else
+            echo "::error::Nested user namespaces are blocked, so every agent Bash call would fail in the eval sandbox."
+            exit 1
+          fi
       # Pinned, so a result says exactly which Claude Code produced it; bump deliberately.
       # The runner image ships its own older `claude` earlier on PATH, so put npm's global bin
       # first, and fail here rather than with "unknown command 'eval'" if it's still too old
