@@ -87,7 +87,7 @@ You don't need to have answers ready in advance — if something's detectable fr
 | Path | What it is |
 |---|---|
 | `.waypoint/config.json` | Your project's settings: name and one-line summary, package manager, runtime version, which optional layers are on, coverage thresholds, WCAG tag scope, and quality-report cadence — the one place to change them later. |
-| `.waypoint/stack.md` | Your stack facts in prose: each test layer's framework, file locations, run command and accessibility-scanning pattern, plus how coverage is measured per layer. Every test-writing agent follows it. |
+| `.waypoint/stack.md` | Your stack facts in prose: each test layer's framework, file locations, run command and accessibility-scanning pattern (and, for unit tests, where isolated and integrated tests each live), plus how coverage is measured per layer. Every test-writing agent follows it. |
 | `docs/adr/README.md` | The convention for Architecture Decision Records the solution-designer agent uses when a change warrants one (left alone if you already have one). |
 | `.gitignore` | Updated (or created) to exclude `.workflow/`, the pipeline's local scratch state. |
 | `.claude/settings.json` | Only if you chose to share the plugin: the Waypoint marketplace (with auto-update on) and `waypoint@waypoint` enabled, merged into your existing settings. |

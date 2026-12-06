@@ -133,17 +133,37 @@ tests directly — it spawns these subagents and acts on their `STATUS:` reports
 | Agent | Role |
 |---|---|
 | `requirements-analyst` | Turns a raw request into a testable `requirements.md` — stable `REQ-NNN` IDs, acceptance criteria, criticality, and expected behavior for relevant failure conditions — grounded in the existing codebase. Asks clarifying questions rather than guessing. |
-| `solution-designer` | Proposes file-level changes to satisfy the requirements — coverage map, change-impact and regression-risk analysis (`RISK-NN`), test impact including failure modes, accessibility decisions, ADRs where warranted. |
+| `solution-designer` | Proposes file-level changes to satisfy the requirements — coverage map, change-impact and regression-risk analysis (`RISK-NN`), test impact including failure modes (each unit case labelled isolated or integrated), accessibility decisions, ADRs where warranted. |
 | `solution-reviewer` | Judges the design against the requirements and codebase — coverage, fit, scope, testability, change impact, accessibility — and challenges the requirements' own completeness. Also spawned fresh to independently review any change to an existing test's expectations during bug fixing. |
-| `unit-test-author` | Writes unit tests (and, with the Storybook layer, the matching component stories) for behavior that doesn't exist yet and proves they're red for the right reason. Assertions come from the requirements' acceptance criteria, negative and boundary cases included; every test is tagged with its purpose. |
+| `unit-test-author` | Writes unit tests (and, with the Storybook layer, the matching component stories) for behavior that doesn't exist yet and proves they're red for the right reason. Each unit test is the kind the design labels it, isolated or integrated (see [Unit test kinds](#unit-test-kinds)). Assertions come from the requirements' acceptance criteria, negative and boundary cases included; every test is tagged with its purpose. |
 | `bdd-test-author` *(optional layer)* | Same, for a Gherkin/behavioral test layer, if the project has one. |
 | `e2e-test-author` | Same, for full end-to-end specs. |
 | `implementer` | Turns the approved design into working code against the approved requirements, scoped to making the red tests green — no unrequested refactors. Checks its work against each requirement's acceptance criteria, and raises a clarification rather than inventing a business rule. |
 | `bug-fixer` | Given one concrete failure and one reproduce command, fixes the root cause — in the implementation, preserving the test's intent (any test change is reported and independently reviewed), checked against the requirements, and followed by a check for related regressions. Invoked repeatedly by every bug-fix loop in the pipeline. |
-| `qa-reviewer` | The last check before merge: traces requirements and risks to code and tests in both directions, checks the diff stayed within the change-impact analysis, challenges assertion effectiveness (any gap blocks), lists residual risks, code quality, testability, security hygiene, accessibility, and the combined statement + branch coverage gate — after checking the figure is valid (blocking) and investigating anything merely suspicious (non-blocking), not just that it's above threshold. Makes small fixes directly; escalates the rest. |
+| `qa-reviewer` | The last check before merge: traces requirements and risks to code and tests in both directions, checks the diff stayed within the change-impact analysis, challenges assertion effectiveness (any gap blocks), lists residual risks, code quality, testability (including misclassified unit tests and boundaries only ever tested through a double), security hygiene, accessibility, and the combined statement + branch coverage gate — after checking the figure is valid (blocking) and investigating anything merely suspicious (non-blocking), not just that it's above threshold. Makes small fixes directly; escalates the rest. |
 | `docs-updater` | Reconciles README and the wiki against what actually merged and deployed — checked against current state, not just the diff. |
 | `report-generator` | Compiles the post-change report: an assurance summary, requirement-level assurance and residual risks, clarifications, the manual-test decision, solution, test changes, bugs raised/resolved, total time (including human wait time). |
 | `quality-reporter` | Compiles rollup weekly (past 8 weeks) and monthly (since Waypoint's adoption) reports across every completed run: release velocity, defect density, shift-left analysis, requirement delivery time, coverage trend, and bug-fix churn. Runs automatically every so often, or on demand. |
+
+### Unit test kinds
+
+The unit layer holds two kinds of test, because they catch different problems:
+
+- **Isolated** — tests one function, module or component with everything it depends on across a
+  boundary replaced by plain data or an in-process double. No filesystem, database, network or
+  subprocess. An in-memory DOM such as jsdom, and an accessibility scan over it, still count as
+  isolated. These are for a unit's own logic: its rules, edge cases and failure modes.
+- **Integrated** — crosses at least one real boundary: the filesystem, a database, the network or a
+  local test server, a subprocess, or several of the project's own modules wired together. These
+  are for contracts: that a unit really works with what it talks to.
+
+The design labels every unit case with its kind. When a change adds or alters a boundary that the
+isolated tests replace with a double, at least one integrated test exercises the real thing, so
+the tests can't pass just because the double agrees with the code. QA flags a test in the wrong
+place for its kind, and a boundary that's only ever been tested through a double.
+
+Both kinds run under `test:unit` and count as the unit layer in the coverage gate. Each project's
+`.waypoint/stack.md` says where each kind lives and how to run one on its own.
 
 ### Optional layers
 
