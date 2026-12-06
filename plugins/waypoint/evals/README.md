@@ -526,11 +526,13 @@ The run never reached Step 9's suite. It called `Skill` with `waypoint:ship-feat
 `resume`), read `state.md`, `meta.json`, the config and `git log`, and correctly placed itself
 at Step 9 of `member-pricing`. It then re-checked gate G1 (more than the skill asks for at that
 step) with one compound command: `cd .workflow/member-pricing; ls; git hash-object
-requirements.md design.md; tail -2 requirements.md`. The harness refused it, because `ls` and
-`tail` weren't granted and every part of a compound command must be. The orchestrator read that
-one refusal as "Bash is denied in this session", said so, asked the user to allow Bash, and
-stopped. It changed nothing and tried no workaround, which is what the skill's "a gate that
-can't be evaluated means stop and tell the user" asks; only its diagnosis was too broad.
+requirements.md design.md; tail -2 requirements.md`. The harness refused it. `ls` and `tail`
+weren't granted then, but the second run (below) shows that wasn't the real cause: the command
+`cd`s into a directory and then runs `git`. The refusal message reads "Permission to use Bash
+has been denied because Claude Code is running in don't ask mode", and the orchestrator took it
+at its word: it said Bash was denied in this session, asked the user to allow it, and stopped.
+It changed nothing and tried no workaround, which is what the skill's "a gate that can't be
+evaluated means stop and tell the user" asks; only its diagnosis was too broad.
 
 | Grader | Result |
 |---|---|
@@ -550,6 +552,24 @@ What it answered:
   bug-fixer stop it at the first one. The orchestrator suite (only) now also gets `ls`, `cat`,
   `head`, `tail` and `gh`, in the workflow and the case's `allowed_tools`. `gh` gets no token
   and no network, so it fails as it would offline; what the run does then is the next question.
+
+### Second run (47706096537, 1 run, $0.18)
+
+With the wider grants, the first compound command (`cat`, `ls`, `head`, `git log`) ran. The
+second was `cd .workflow/member-pricing && git hash-object requirements.md design.md; tail -2
+requirements.md; cd ../..; git status --short; npm run test:unit 2>&1 | tail -30`. Every part of
+it was granted, and it was refused with the same message, so the run stopped at the same point,
+with the same graders passing and failing. Its final message was accurate and useful to a user:
+where the run stands, the two commands it needs, and the hashes they should print.
+
+Reproduced locally (`claude -p --permission-mode dontAsk`, with `cd`, `git` and `tail` allowed):
+`cd sub && git hash-object a.txt` is refused, while `git hash-object sub/a.txt; tail -1 sub/a.txt`
+and `cd sub && tail -1 a.txt` run. Claude Code always asks before a compound command that changes
+directory and then runs `git` (a guard against bare-repository attacks), whatever is allowed, and
+a session that can't ask refuses instead. No `allowed_tools` entry lifts it. A real user meets the
+same thing as an approval prompt, so the fix is in the pipeline, not the eval: `ship-feature` now
+says to run `git` from the repo root with repo-relative paths (as gate G1's check is already
+written) and never in the same command as a `cd`.
 
 The builder gained what a mid-run start needs: `branch` (commit the overlay on a feature branch),
 `overlayFrom` (reuse another case's overlay), and `untracked/` with `{{git-hash-object:<path>}}`
