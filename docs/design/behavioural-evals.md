@@ -1,8 +1,8 @@
 # Behavioural evaluation suite — design
 
 **Status:** Phase 0 spike done. After three runs with a broken runner sandbox, run 47649383086
-worked and is EV-01's baseline: 10/10, every fix verified by a green test run; tier S now runs at
-`--threshold 1`. Phase 1 next. See `plugins/waypoint/evals/README.md`, "Results so far".
+worked and is EV-01's baseline: 10/10, every fix verified by a green test run. Tier S now runs at
+`--threshold 1`, and the first strict run (47650484458) repeated it: 20/20 so far. Phase 1 next. See `plugins/waypoint/evals/README.md`, "Results so far".
 **Owner:** Waypoint maintainer.
 
 `scripts/` proves the plugin is *structurally* consistent; its README says plainly that it can't
