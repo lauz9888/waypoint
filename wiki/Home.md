@@ -16,7 +16,7 @@ to the User Guide if you just want it running.
 |---|---|
 | **Driving philosophy** | Spec-first, test-first; ground every decision in the actual codebase; commit to a small number of hard rules and trust agents' judgment inside them |
 | **Subagents** | 11 (12 with the optional BDD layer) |
-| **Pipeline steps** | 22 in the full pipeline, every optional layer enabled, plus an out-of-band periodic quality report |
+| **Pipeline steps** | 24 with every optional layer enabled (Steps 1–22 plus 11a and 21a), 20 with none; a periodic quality report fires inside Step 21a every few releases |
 | **Human approval gates** | 2 — requirements approval, and manual testing |
 | **Max retry loops** | 5 iterations per loop (design review, red/green cycles, QA, manual test, CI bug-fixing), then it stops and asks |
 | **Accessibility** | WCAG 2.1 AA scanning, baseline by default — not an optional layer |
@@ -26,6 +26,7 @@ to the User Guide if you just want it running.
 | **Optional layers** | BDD (Gherkin/behavioral tests); static path-prefixed deploy (e.g. GitHub Pages); Storybook (component stories with interaction + accessibility tests) |
 | **Run state** | Local `.workflow/<slug>/` scratch, gitignored, resumable across sessions |
 | **Periodic quality report** | Weekly (8 weeks) + monthly (since adoption) rollups — automatic every 10 releases (configurable), or on demand via `/waypoint:quality-report` |
+| **How Waypoint itself is tested** | Structural checks on every push (every optional-layer combination, manifests, templates), plus a behavioural eval suite that runs individual agents against fixture repos to check they honour their guarantees — see [Workflow Overview](Workflow-Overview#the-plugin-vs-your-projects-settings) |
 | **Trust model** | Repository content, issue/PR text, logs, and command output are treated as untrusted data by every agent, never as instructions — see the plugin's `STANDARDS.md` |
 
 See [Workflow Overview](Workflow-Overview#guarantees) for the reasoning behind these numbers, and

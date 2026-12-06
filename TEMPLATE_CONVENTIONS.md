@@ -90,7 +90,7 @@ backticks (`` `<!-- WAYPOINT:END -->` ``) is text, not a marker. Layers in use:
   root-path deploy.
 - `STORYBOOK` — a component-story test layer (stories with interaction tests and an
   accessibility addon, run headlessly as a test suite): the story-authoring additions to
-  `unit-test-author`, the out-of-band Step 11a full-suite/bug loop in `SKILL.md`, the
+  `unit-test-author`, the Step 11a full-suite/bug loop in `SKILL.md`, the
   `storybook-test` bug label, the `storybook`/`build-storybook`/`test:storybook` scripts, and the
   Storybook-specific metrics in `report-generator`'s metrics block. Only meaningful for projects
   with a UI component library.
@@ -123,14 +123,16 @@ When adding a step, give it a new ID rather than shifting existing ones: an `a` 
 it follows (as Steps 11a and 21a do) keeps every existing reference valid. Fixed IDs also keep
 `state.md`'s recorded step, and any step a report cites, comparable across projects.
 
-## Not templatized (fixed for v1)
+## Not templatized (fixed in this version)
 
 - **GitHub as the VCS/issue tracker.** Every `gh` CLI call in `SKILL.md`/agent files is left
   literal. Abstracting the host is real work with no proven second-host demand yet — a
-  deliberate v1 scope cut, not an oversight.
+  deliberate scope cut, not an oversight.
 - **The npm script-name contract itself** (`build`, `typecheck`, `lint`, `format`,
-  `format:check`, `dev`, `test:unit`, `test:bdd`, `test:e2e`, `test:coverage:merge` — the last
-  with a fixed output format, defined in `STANDARDS.md`'s "Coverage measurement" section). This is a
+  `format:check`, `dev`, `test:unit`, `test:bdd`, `test:e2e`, `test:smoke`, `test:mutation`,
+  `test:perf`, `test:coverage:merge`, and with the Storybook layer `storybook`, `build-storybook`
+  and `test:storybook` — `test:perf` and `test:coverage:merge` with fixed output formats, defined
+  in `STANDARDS.md`'s "Performance budgets" and "Coverage measurement" sections). This is a
   Waypoint convention every adopting project commits to, independent of which tool implements
   each script — only the tool behind each name and how it's invoked (`packageManager`/
   `packageExec`) varies.
