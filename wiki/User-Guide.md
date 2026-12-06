@@ -296,9 +296,12 @@ resolution, and total time. It reaches `main` through the run's housekeeping PR.
 **"A fix was reported as unverified."** The agent that fixes failures only reports a fix once it
 has re-run the failing command and seen it pass. If it couldn't run the command at all — a
 permission or sandbox error, a missing tool — it reports itself blocked, listing what it changed
-and saying the change is unverified, rather than claiming success. Look at why the command
-couldn't run (often a tool that isn't installed, or a command Claude Code isn't allowed to run in
-your session) before going on.
+and saying the change is unverified, rather than claiming success. The pipeline then runs the
+command itself: if it can, the result decides (a pass is committed as the fix, a failure goes back
+for another attempt). If it can't either, nothing is committed and you're asked to fix the
+environment and re-run, take over, or abandon — usually it's a tool that isn't installed, or a
+command Claude Code isn't allowed to run in your session. Either way it counts toward that loop's
+5-attempt cap.
 
 **"Where do I see trends over time — velocity, defect rates, delivery time?"**
 `reports/metrics/weekly-<date>.md` and `monthly-<date>.md`, written automatically every 10

@@ -53,7 +53,8 @@ how the mechanics below happen to work today:
   commit and independently reviewed; a weakened assertion is reverted.
 - **A fix is only "fixed" once it's been seen to pass.** An agent that couldn't run the failing
   command again (a sandbox or permission error, a missing tool) reports its change as unverified
-  and blocked, never as fixed — however sure it is from reading the code.
+  and blocked, never as fixed — however sure it is from reading the code. The orchestrator then
+  verifies it by running the command itself, and commits nothing it couldn't verify.
 - **Coverage is evidence, not the release decision.** QA also asks which plausible wrong
   implementations would still pass the tests, and lists unresolved significant risks. These are
   shown side by side with coverage — never folded into a composite score — before manual testing
