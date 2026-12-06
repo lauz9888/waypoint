@@ -221,7 +221,7 @@ new request, the pending actions are followed up and the run is closed once they
 
 Every completed run's `report-generator` step writes a small machine-readable metrics block into
 its report (tracking issue, elapsed time, combined statement and branch coverage %, the coverage
-method version, and a count of bugs raised at each
+method version the project records in `.waypoint/stack.md`, and a count of bugs raised at each
 pipeline stage) alongside the human-readable summary — that block is the raw data source for
 everything below. A separate agent, `quality-reporter`, reads every one of those blocks across
 `reports/*.md` (which *is* the project's release log — one file per completed, deployed change)

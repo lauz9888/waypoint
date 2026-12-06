@@ -68,7 +68,7 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
      total_hours: <decimal hours, e.g. 29.5>
      coverage_percent: <state.md's coverage-percent>
      branch_coverage_percent: <state.md's branch-coverage-percent>
-     coverage_method: <the "Coverage method version" in ${CLAUDE_PLUGIN_ROOT}/STANDARDS.md at merge time, e.g. v2>
+     coverage_method: <the project's "Coverage method version" line in .waypoint/stack.md's coverage section, as of the merged change, e.g. v3 — v1 if the line is missing (see the Coverage bullet below)>
      <!-- WAYPOINT:OPTIONAL:STORYBOOK -->storybook_story_count: <count of exported stories across all story files>
      storybook_interaction_test_count: <count of stories with an interaction/play function>
      storybook_a11y_pass_rate: <"<passed>/<total> stories" from the test:storybook run>
@@ -102,7 +102,7 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
    - **Test changes** — the per-layer file lists from `state.md`<!-- WAYPOINT:OPTIONAL:STORYBOOK --> (including `storybook-test-files`, when recorded)<!-- WAYPOINT:END -->, one line each on what they cover, noting which include an automated WCAG scan
    - **Accessibility** — one line per UI-facing requirement in `requirements.md` on how it's covered (design decision + automated scan), and a short list of any issues carrying the `accessibility` label (from the grouped bug list below) with their resolution
    - **Bugs raised** — grouped by stage/label, each with opened/closed timestamps and resolution summary (from the issue body/close comment)
-   - **Coverage** — the combined statement and branch coverage % from `state.md`, the coverage method version, and any open coverage investigations (`state.md`'s `coverage-investigations`, fetched by number — one line each with its title and state; these are measurement questions, not defects, so they never go in `bugs_by_stage`)
+   - **Coverage** — the combined statement and branch coverage % from `state.md`, the coverage method version (if `.waypoint/stack.md`'s `coverage` section has no `**Coverage method version:**` line, say so here: `coverage_method` was written as `v1` by default, not read from the project, and the line should be added — never guess a version from `STANDARDS.md` or the figures), and any open coverage investigations (`state.md`'s `coverage-investigations`, fetched by number — one line each with its title and state; these are measurement questions, not defects, so they never go in `bugs_by_stage`)
    - **Outcome** — one line: whether this change is live (`deployed`) or merged but not currently
      live (`merged-deployment-failed`, with a pointer to the CD-failure issue if so)
    - **Time taken** — total, with the human-wait-time caveat above

@@ -36,6 +36,8 @@ Vitest (unit, jsdom), Cucumber.js (BDD, `.feature` files over a jsdom `World`), 
 
 ## coverage
 
+**Coverage method version:** `v2`
+
 Implemented by `scripts/merge-coverage.mjs` and `scripts/lib/coverage-merge.mjs` (`npm run test:coverage:merge`); the design and its evidence are in `docs/adr/0007-canonical-coverage-inventory-and-istanbul-e2e.md`.
 
 - **Unit**, **primary**: `@vitest/coverage-v8` via `vitest run --coverage` (`vite.config.ts`'s `test.coverage`), writing `coverage/unit/coverage-final.json`. `coverage.include: ['src/**/*.ts']` makes it report source files no unit test imports, at zero hits.
