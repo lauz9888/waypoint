@@ -1,7 +1,9 @@
 name: Behavioural evals
 
 # Runs the plugin's behavioural eval cases (plugins/waypoint/evals/) with `claude plugin eval`.
-# Manual only: it calls the model and costs money. Needs an ANTHROPIC_API_KEY repository secret.
+# Manual only: every run is an agent session. Authenticates with a Claude subscription token
+# (create it with `claude setup-token`, store it as the CLAUDE_CODE_OAUTH_TOKEN repository
+# secret), so runs count against that plan's Claude Code usage limits rather than API credits.
 # See plugins/waypoint/evals/README.md for what the cases test and how to read the results.
 
 on:
@@ -14,8 +16,8 @@ on:
         description: Case name glob (e.g. ev-01-*)
         default: '*'
       runs:
-        description: Runs per case
-        default: '5'
+        description: Runs per case (start at 1; each run uses plan usage)
+        default: '1'
       threshold:
         description: Pass threshold, 0..1 (0 = report only, for the Phase 0 spike)
         default: '0'
@@ -23,7 +25,7 @@ on:
         description: Model for the agents under test (pin it so results are comparable)
         default: claude-sonnet-5-5
       max_cost_usd:
-        description: Spend ceiling for the run
+        description: Ceiling on the harness's list-price cost estimate (a brake on volume; a subscription isn't billed per run)
         default: '10'
 
 jobs:
@@ -57,11 +59,20 @@ jobs:
             echo "::error::Claude Code $version is older than 2.1.269, the first with 'plugin eval'"
             exit 1
           fi
+      - name: Check the subscription token is set
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::No CLAUDE_CODE_OAUTH_TOKEN secret. Run 'claude setup-token' and add its token under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
       # Fail fast if the fixtures don't scaffold or don't fail for the right reason.
       - run: node scripts/build-eval-fixtures.js --verify
       - name: claude plugin eval
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Only the subscription token: if an API key were set too, it would be used instead.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           SUITE: ${{ inputs.suite }}
           CASE: ${{ inputs.case }}
           RUNS: ${{ inputs.runs }}
