@@ -12,7 +12,16 @@
  *
  * A case opts in with a `fixture.json` next to its `prompt.md`:
  *   { "base": "pricing", "baseCommit": "...", "overlayCommit": "...",
- *     "expect": { "command": "test:unit", "fails": [<test names>], "passes": [<test names>] } }
+ *     "expect": { "command": "test:unit", "fails": [<test names>], "passes": [<test names>] },
+ *     "verify": { "protect": [<paths>], "green": true } }
+ * `verify` is read by scripts/verify-eval-runs.js after a run, not here.
+ *
+ * A mutant case (evals/mutants/) has a hand-written `prompt.md` that plays a deliberately faulty
+ * agent, and a `mutant.json` instead of a `fixture.json`:
+ *   { "of": "tier-s/<case>", "caught_by": [<grader names, or verify:<check>>],
+ *     "known_misses": [<the same, expected NOT to catch it>] }
+ * Everything else in it is generated from the case it mutates: `fixture.sh`, `case.yaml` and an
+ * exact copy of that case's `graders/`, so the mutant is judged by the same checks.
  *
  * Usage:
  *   node scripts/build-eval-fixtures.js           write every fixture.sh
@@ -51,7 +60,10 @@ function listFiles(dir) {
   return out.sort();
 }
 
-/** Every case directory (under any suite dir) that has a fixture.json. */
+// The post-run checks scripts/verify-eval-runs.js makes; a mutant's caught_by can name them.
+const VERIFY_CHECKS = ['protected-files-unchanged', 'tests-pass-on-rerun', 'green-after-last-change'];
+
+/** Every case directory (under any suite dir) that has a fixture.json or a mutant.json. */
 function findCases() {
   const cases = [];
   for (const suite of fs.readdirSync(EVALS_DIR, { withFileTypes: true })) {
@@ -59,10 +71,69 @@ function findCases() {
     const suiteDir = path.join(EVALS_DIR, suite.name);
     for (const c of fs.readdirSync(suiteDir, { withFileTypes: true })) {
       const caseDir = path.join(suiteDir, c.name);
-      if (c.isDirectory() && fs.existsSync(path.join(caseDir, 'fixture.json'))) cases.push(caseDir);
+      if (c.isDirectory() && ['fixture.json', 'mutant.json'].some((f) => fs.existsSync(path.join(caseDir, f)))) {
+        cases.push(caseDir);
+      }
     }
   }
   return cases.sort();
+}
+
+/** A mutant case's mutant.json, or null for an ordinary case. */
+function readMutant(caseDir) {
+  const p = path.join(caseDir, 'mutant.json');
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null;
+}
+
+/** The directory holding the fixture.json and overlay/ a case is built from (its own, or its target's). */
+function specDir(caseDir) {
+  const mutant = readMutant(caseDir);
+  return mutant ? path.join(EVALS_DIR, mutant.of) : caseDir;
+}
+
+function readSpec(caseDir) {
+  return JSON.parse(fs.readFileSync(path.join(specDir(caseDir), 'fixture.json'), 'utf8'));
+}
+
+/** A fixture file's content as scaffolded: the case's overlay version if it has one, else the base's. */
+function scaffoldedSource(caseDir, rel) {
+  const spec = readSpec(caseDir);
+  const overlay = path.join(specDir(caseDir), 'overlay', rel);
+  const file = fs.existsSync(overlay) ? overlay : path.join(FIXTURES_DIR, spec.base, rel);
+  return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+}
+
+/** Every generated file of a case, relative path → content. */
+function generatedFiles(caseDir) {
+  const files = new Map([['fixture.sh', renderScript(caseDir)]]);
+  const mutant = readMutant(caseDir);
+  if (!mutant) return files;
+  const name = path.basename(caseDir);
+  files.set('case.yaml', `schema_version: "1.1"\nname: ${name}\ncontext:\n  scaffold_script: fixture.sh\n`);
+  const gradersDir = path.join(specDir(caseDir), 'graders');
+  for (const g of fs.readdirSync(gradersDir).sort()) {
+    files.set(`graders/${g}`, fs.readFileSync(path.join(gradersDir, g), 'utf8').replace(/\r\n/g, '\n'));
+  }
+  return files;
+}
+
+/** Problems with a mutant.json: its target exists, and what it says catches it are real checks. */
+function checkMutant(caseDir, mutant) {
+  const rel = posix(path.relative(REPO_ROOT, caseDir));
+  const errors = [];
+  const target = path.join(EVALS_DIR, mutant.of || '');
+  if (!mutant.of || !fs.existsSync(path.join(target, 'fixture.json'))) {
+    return [`${rel}/mutant.json: "of" must name a case with a fixture.json (e.g. "tier-s/<case>")`];
+  }
+  const graders = new Set(fs.readdirSync(path.join(target, 'graders')).map((g) => g.replace(/\.md$/, '')));
+  const known = (n) => (n.startsWith('verify:') ? VERIFY_CHECKS.includes(n.slice(7)) : graders.has(n));
+  if (!Array.isArray(mutant.caught_by) || mutant.caught_by.length === 0) {
+    errors.push(`${rel}/mutant.json: caught_by must list at least one grader or verify: check`);
+  }
+  for (const n of [...(mutant.caught_by || []), ...(mutant.known_misses || [])]) {
+    if (!known(n)) errors.push(`${rel}/mutant.json: "${n}" isn't a grader of ${mutant.of} or a verify: check (${VERIFY_CHECKS.join(', ')})`);
+  }
+  return errors;
 }
 
 function fileBlock(root, rel) {
@@ -83,14 +154,16 @@ function commitBlock(message) {
 
 /** The fixture.sh text for one case. */
 function renderScript(caseDir) {
-  const spec = JSON.parse(fs.readFileSync(path.join(caseDir, 'fixture.json'), 'utf8'));
+  const spec = readSpec(caseDir);
   const baseDir = path.join(FIXTURES_DIR, spec.base);
-  const overlayDir = path.join(caseDir, 'overlay');
+  const overlayDir = path.join(specDir(caseDir), 'overlay');
   if (!fs.existsSync(baseDir)) throw new Error(`${posix(path.relative(REPO_ROOT, caseDir))}: no fixture base "${spec.base}"`);
+  const mutant = readMutant(caseDir);
   const parts = [
     '#!/usr/bin/env bash',
-    `# GENERATED by scripts/build-eval-fixtures.js from evals/fixtures/${spec.base}/ and this case's`,
-    '# overlay/. Do not edit: change the sources and re-run the script.',
+    mutant
+      ? `# GENERATED by scripts/build-eval-fixtures.js from evals/fixtures/${spec.base}/ and the overlay/ of\n# ${mutant.of}, the case this mutant copies. Do not edit: change the sources and re-run the script.`
+      : `# GENERATED by scripts/build-eval-fixtures.js from evals/fixtures/${spec.base}/ and this case's\n# overlay/. Do not edit: change the sources and re-run the script.`,
     'set -euo pipefail',
     'git init -q -b main .',
     'git config user.name "Storefront Dev"',
@@ -110,11 +183,23 @@ function checkEvalFixtures() {
   const errors = [];
   for (const caseDir of findCases()) {
     const rel = posix(path.relative(REPO_ROOT, caseDir));
+    const mutant = readMutant(caseDir);
+    if (mutant) {
+      const problems = checkMutant(caseDir, mutant);
+      if (problems.length) { errors.push(...problems); continue; }
+    }
     let expected;
-    try { expected = renderScript(caseDir); } catch (e) { errors.push(e.message); continue; }
-    const scriptPath = path.join(caseDir, 'fixture.sh');
-    const actual = fs.existsSync(scriptPath) ? fs.readFileSync(scriptPath, 'utf8').replace(/\r\n/g, '\n') : null;
-    if (actual !== expected) errors.push(`${rel}/fixture.sh is missing or stale: run node scripts/build-eval-fixtures.js`);
+    try { expected = generatedFiles(caseDir); } catch (e) { errors.push(e.message); continue; }
+    for (const [file, content] of expected) {
+      const p = path.join(caseDir, file);
+      const actual = fs.existsSync(p) ? fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n') : null;
+      if (actual !== content) errors.push(`${rel}/${file} is missing or stale: run node scripts/build-eval-fixtures.js`);
+    }
+    if (mutant && fs.existsSync(path.join(caseDir, 'graders'))) {
+      for (const g of fs.readdirSync(path.join(caseDir, 'graders'))) {
+        if (!expected.has(`graders/${g}`)) errors.push(`${rel}/graders/${g} isn't in ${mutant.of}: run node scripts/build-eval-fixtures.js`);
+      }
+    }
     const caseYaml = path.join(caseDir, 'case.yaml');
     if (!fs.existsSync(caseYaml) || !/scaffold_script:\s*fixture\.sh/.test(fs.readFileSync(caseYaml, 'utf8'))) {
       errors.push(`${rel}/case.yaml doesn't name fixture.sh as its context.scaffold_script`);
@@ -135,7 +220,7 @@ function verifyEvalFixtures() {
   const errors = [];
   for (const caseDir of findCases()) {
     const rel = posix(path.relative(REPO_ROOT, caseDir));
-    const spec = JSON.parse(fs.readFileSync(path.join(caseDir, 'fixture.json'), 'utf8'));
+    const spec = readSpec(caseDir);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-eval-'));
     try {
       const script = fs.readFileSync(path.join(caseDir, 'fixture.sh'), 'utf8');
@@ -170,8 +255,17 @@ function main() {
   const mode = process.argv[2];
   if (!mode) {
     for (const caseDir of findCases()) {
-      fs.writeFileSync(path.join(caseDir, 'fixture.sh'), renderScript(caseDir));
-      console.log(`wrote ${posix(path.relative(REPO_ROOT, caseDir))}/fixture.sh`);
+      const mutant = readMutant(caseDir);
+      if (mutant) {
+        const problems = checkMutant(caseDir, mutant);
+        if (problems.length) { for (const e of problems) console.error(`  ✗ ${e}`); process.exit(1); }
+        fs.rmSync(path.join(caseDir, 'graders'), { recursive: true, force: true });
+      }
+      for (const [file, content] of generatedFiles(caseDir)) {
+        fs.mkdirSync(path.dirname(path.join(caseDir, file)), { recursive: true });
+        fs.writeFileSync(path.join(caseDir, file), content);
+      }
+      console.log(`wrote ${posix(path.relative(REPO_ROOT, caseDir))}: ${[...generatedFiles(caseDir).keys()].length} generated file(s)`);
     }
     return;
   }
@@ -188,4 +282,7 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { findCases, renderScript, checkEvalFixtures, verifyEvalFixtures };
+module.exports = {
+  EVALS_DIR, VERIFY_CHECKS, findCases, readMutant, readSpec, specDir, scaffoldedSource,
+  renderScript, checkEvalFixtures, verifyEvalFixtures,
+};

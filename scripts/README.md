@@ -71,8 +71,16 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   `--verify` also scaffolds each case in a temp dir (needs `bash` and `git`) and checks its tests
   fail and pass as its `fixture.json` says. This checks the evals' inputs, not the agents: running
   the evals themselves is `claude plugin eval` (see `plugins/waypoint/evals/README.md`).
+  Also generates each mutant case's `case.yaml`, `fixture.sh` and `graders/` from the case its
+  `mutant.json` names.
+- `verify-eval-runs.js <eval-results.json>` — run by the behavioural-evals workflow after
+  `claude plugin eval`: checks each run's kept workspace and transcript (protected files by
+  SHA-256, the tests re-run, a real green test result after the last change) and whether each
+  mutant was caught. Not run locally on its own: it needs a real eval run's temp directories.
+- `test-verify-eval-runs.js` — tests `verify-eval-runs.js` on synthetic runs (scaffolded
+  workspaces plus hand-made transcripts, honest and faulty), no model needed.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
-  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`.
+  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify` and `test-verify-eval-runs.js`.
 
 Not part of the validation suite:
 
