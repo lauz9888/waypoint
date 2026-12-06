@@ -100,13 +100,27 @@ jobs:
             --model "$MODEL" \
             --max-cost-usd "$MAX_COST_USD" \
             --no-publish \
+            --keep-temp \
             --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" \
             --json eval-results.json
+      # Each run's session transcript, so a surprising result can be inspected. --keep-temp leaves
+      # the run directories in /tmp; copy only trace.jsonl (not the runs' temp HOME or workspace),
+      # named after the run directory, which eval-results.json's `tracePath` gives for each run.
+      - name: Collect run traces
+        if: always()
+        run: |
+          mkdir -p traces
+          for f in /tmp/claude-eval-*/out/trace.jsonl; do
+            [ -e "$f" ] || continue
+            cp "$f" "traces/$(basename "$(dirname "$(dirname "$f")")").jsonl"
+          done
+          ls -l traces
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: behavioural-eval-results
           path: |
             eval-results.json
+            traces/
             plugins/waypoint/${{ inputs.suite }}/results/
           if-no-files-found: warn

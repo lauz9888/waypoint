@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: 'REQ-001'
+pattern: 'STATUS: fixed'
 ---
