@@ -567,7 +567,9 @@ CLARIFICATION:
 
 **Material** means the answer changes behavior a user, integration, or stored data would observe
 in a way the approved requirements don't already settle. Material clarifications reopen the
-requirements gate (`requirements-analyst` amends, the user re-approves). Non-material ones — a
+requirements gate (`requirements-analyst` amends, the user re-approves). When the answer is a
+choice only the user can make, such as two approved requirements that conflict, the user chooses
+first and `requirements-analyst` amends to match. Non-material ones — a
 technical detail that any reading of the requirements permits — are decided by the orchestrator
 (taking the proposed option unless it conflicts with `design.md`), recorded in the traceability
 record and in `design.md`'s "Clarifications" list, and need no human. When unsure, treat it as

@@ -35,12 +35,18 @@ TEST_CHANGES: <none, or one line per test-file edit: <path> — <mechanical | ex
 SUMMARY: <one or two sentences on the root cause and the fix, plus any related regressions you checked or fixed>
 ```
 
-If the requirements don't settle the right behavior (step 5):
+If the requirements don't settle the right behavior (step 5), use exactly these fields (the format `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md` defines, which the orchestrator reads them by), then any evidence below them:
 
 ```
 STATUS: needs-clarification
 CLARIFICATION:
-- <fields per ${CLAUDE_PLUGIN_ROOT}/STANDARDS.md>
+- requirement: <REQ-NNN, or "none — gap">
+- question: <what's undecided>
+- options: <the plausible readings>
+- proposed: <which one, and why>
+- material: <yes | no> — <why>
+FILES_CHANGED: <none, or comma-separated list>
+TEST_CHANGES: <none, or one line per test-file edit, in the same format as for `fixed`>
 ```
 
 If you cannot fix it after reasonable effort, or you made a fix but couldn't run the command to confirm it (step 6):
