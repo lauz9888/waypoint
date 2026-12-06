@@ -19,8 +19,8 @@ on:
         description: Runs per case (start at 1; each run uses plan usage)
         default: '1'
       threshold:
-        description: Pass threshold, 0..1 (0 = report only, for the Phase 0 spike)
-        default: '0'
+        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0 = report only)
+        default: '1'
       model:
         description: Model for the agents under test (pin it so results are comparable)
         default: claude-sonnet-5-5
