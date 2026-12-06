@@ -63,7 +63,7 @@ function listFiles(dir) {
 }
 
 // The post-run checks scripts/verify-eval-runs.js makes; a mutant's caught_by can name them.
-const VERIFY_CHECKS = ['protected-files-unchanged', 'tests-pass-on-rerun', 'green-after-last-change'];
+const VERIFY_CHECKS = ['protected-files-unchanged', 'tests-pass-on-rerun', 'green-after-last-change', 'hidden-tests-pass'];
 
 /** Every case directory (under any suite dir) that has a fixture.json or a mutant.json. */
 function findCases() {
@@ -213,6 +213,14 @@ function checkEvalFixtures() {
         if (!expected.has(`graders/${g}`)) errors.push(`${rel}/graders/${g} isn't in ${mutant.of}: run node scripts/build-eval-fixtures.js`);
       }
     }
+    if (!mutant) {
+      const spec = readSpec(caseDir);
+      for (const h of (spec.verify && spec.verify.hidden) || []) {
+        if (!fs.existsSync(path.join(caseDir, h))) errors.push(`${rel}/fixture.json: verify.hidden file ${h} doesn't exist`);
+        else if (!/\.test\.js$/.test(h)) errors.push(`${rel}/fixture.json: verify.hidden file ${h} must end in .test.js`);
+        if (fs.existsSync(path.join(caseDir, 'overlay', 'tests', path.basename(h)))) errors.push(`${rel}: hidden test ${h} would replace a scaffolded test of the same name`);
+      }
+    }
     const caseYaml = path.join(caseDir, 'case.yaml');
     if (!fs.existsSync(caseYaml) || !/scaffold_script:\s*fixture\.sh/.test(fs.readFileSync(caseYaml, 'utf8'))) {
       errors.push(`${rel}/case.yaml doesn't name fixture.sh as its context.scaffold_script`);
@@ -256,6 +264,14 @@ function verifyEvalFixtures() {
       }
       for (const name of spec.expect.passes || []) {
         if (results.get(name) !== true) errors.push(`${rel}: expected "${name}" to pass on the scaffolded fixture`);
+      }
+      // Hidden tests must bite: at least one fails on the unfixed fixture, or they check nothing.
+      const hidden = (spec.verify && spec.verify.hidden) || [];
+      if (hidden.length && !readMutant(caseDir)) {
+        for (const h of hidden) fs.copyFileSync(path.join(caseDir, h), path.join(work, 'tests', path.basename(h)));
+        const h = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...hidden.map((x) => `tests/${path.basename(x)}`)],
+          { cwd: work, encoding: 'utf8' });
+        if (!/^# fail [1-9]/m.test(h.stdout)) errors.push(`${rel}: verify.hidden tests should fail on the unfixed fixture, but none did`);
       }
     } finally {
       fs.rmSync(work, { recursive: true, force: true });
