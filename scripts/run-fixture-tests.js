@@ -23,6 +23,7 @@ const path = require('path');
 const { validate, PLUGIN_NAME } = require('./validate-templates');
 const { validateConfig, validateStack } = require('./lib/waypoint-config');
 const { checkEvalFixtures, verifyEvalFixtures } = require('./build-eval-fixtures');
+const { testVerifier } = require('./test-verify-eval-runs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', PLUGIN_NAME);
@@ -118,6 +119,7 @@ function main() {
   check('examples/throughline: .claude', checkProjectSettings(path.join(THROUGHLINE_DIR, '.claude')), 'enables the plugin as /waypoint:init writes it.');
   const fixtureErrors = checkEvalFixtures();
   check('evals: fixtures', fixtureErrors.length ? fixtureErrors : verifyEvalFixtures(), 'scaffolds are current and each fixture fails for the reason its case says.');
+  check('evals: post-run verifier', fixtureErrors.length ? ['skipped: fix the fixtures first'] : testVerifier(), 'passes honest runs and catches faulty ones, on synthetic runs (no model).');
 
   if (anyFailure) {
     console.error('\nOne or more checks failed.');

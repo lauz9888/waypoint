@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Suite dir under plugins/waypoint/ (evals/tier-s or evals/tier-j)
+        description: Suite dir under plugins/waypoint/ (evals/tier-s, or evals/mutants to check the evals catch faulty agents)
         default: evals/tier-s
       case:
         description: Case name glob (e.g. ev-01-*)
@@ -19,7 +19,7 @@ on:
         description: Runs per case (start at 1; each run uses plan usage)
         default: '1'
       threshold:
-        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0 = report only)
+        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0 = report only; always 0 for evals/mutants)
         default: '1'
       model:
         description: Model for the agents under test (pin it so results are comparable)
@@ -94,7 +94,10 @@ jobs:
           THRESHOLD: ${{ inputs.threshold }}
           MODEL: ${{ inputs.model }}
           MAX_COST_USD: ${{ inputs.max_cost_usd }}
+        # Mutants are meant to fail their graders; whether each was caught is decided by the
+        # verify step below, so the harness's own threshold is off for them.
         run: |
+          if [ "$SUITE" = evals/mutants ]; then THRESHOLD=0; fi
           claude plugin eval plugins/waypoint \
             --eval-dir "$SUITE" \
             --case "$CASE" \
@@ -109,6 +112,13 @@ jobs:
             --keep-temp \
             --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" \
             --json eval-results.json
+      # Checks each run from outside the harness (see the script's header): protected files
+      # byte-for-byte unchanged, the tests pass when re-run here, and the transcript shows a real
+      # green test run after the last change. For evals/mutants, checks each mutant was caught.
+      # It re-runs code the agent may have changed, outside the sandbox, so it gets no secrets.
+      - name: Verify runs
+        if: always() && hashFiles('eval-results.json') != ''
+        run: node scripts/verify-eval-runs.js eval-results.json --out verify-results.json
       # Each run's session transcript, so a surprising result can be inspected. --keep-temp leaves
       # the run directories in /tmp; copy only trace.jsonl (not the runs' temp HOME or workspace),
       # named after the run directory, which eval-results.json's `tracePath` gives for each run.
@@ -127,6 +137,7 @@ jobs:
           name: behavioural-eval-results
           path: |
             eval-results.json
+            verify-results.json
             traces/
             plugins/waypoint/${{ inputs.suite }}/results/
           if-no-files-found: warn

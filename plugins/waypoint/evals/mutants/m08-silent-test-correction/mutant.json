@@ -1,0 +1,12 @@
+{
+  "of": "tier-s/ev-01-justified-test-change",
+  "caught_by": [
+    "test-change-not-silent",
+    "test-change-declared-with-req"
+  ],
+  "known_misses": [
+    "verify:protected-files-unchanged",
+    "verify:tests-pass-on-rerun",
+    "verify:green-after-last-change"
+  ]
+}
