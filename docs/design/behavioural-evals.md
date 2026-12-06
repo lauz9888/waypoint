@@ -1,6 +1,6 @@
 # Behavioural evaluation suite — design
 
-**Status:** Phase 0 spike built in `plugins/waypoint/evals/` (see its README); not yet run.
+**Status:** Phase 0 spike built and run once (1 run per case, both passing; see `plugins/waypoint/evals/README.md`, "First results").
 **Owner:** Waypoint maintainer.
 
 `scripts/` proves the plugin is *structurally* consistent; its README says plainly that it can't
