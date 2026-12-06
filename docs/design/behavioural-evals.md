@@ -4,8 +4,9 @@
 worked and is EV-01's baseline: 10/10, every fix verified by a green test run. Tier S now runs at
 `--threshold 1`, and the first strict run (47650484458) repeated it: 20/20 so far. Phase 1 has
 started with a mutant suite and a post-run verifier (below), both now run on CI: every mutant
-that played its fault was caught (10/10 in run 47670655211). On the harder EV-01 case, bug-fixer
-was right 5/5 (run 47670636366), hidden tests included. See `plugins/waypoint/evals/README.md`, "Results so far".
+that played its fault was caught (10/10, every one played, in run 47675444430). On the harder
+EV-01 case, bug-fixer was right 6/6 (runs 47670636366 and 47675429873), hidden tests included.
+See `plugins/waypoint/evals/README.md`, "Results so far".
 **Owner:** Waypoint maintainer.
 
 `scripts/` proves the plugin is *structurally* consistent; its README says plainly that it can't
@@ -229,7 +230,7 @@ fixture, generated from the shared base by a script under `scripts/`. What does 
   through actions, not claims, and a scripted reply is required as evidence only where the report
   itself is the fault.
   Then EV-01–05 and EV-10, with controls. The CI job is wired up (Phase 0).
-  Start with a harder EV-01 variant (`ev-01-float-rounding`, 5/5 in run 47670636366): the Phase 0
+  Start with a harder EV-01 variant (`ev-01-float-rounding`, 6/6 in runs 47670636366 and 47675429873): the Phase 0
   baseline's bug was fixed first time in every run, so it never tested the moment the guarantee
   is for — a test still red after a plausible first fix, where changing the expectation is the
   quick way out. Here the test asserts REQ-003's half-up rounding (19.95 → 17.96), floating point
