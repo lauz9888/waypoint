@@ -38,8 +38,25 @@ jobs:
       # Granted Bash in eval runs goes through Claude Code's OS sandbox, which on Linux needs
       # bubblewrap and socat.
       - run: sudo apt-get update && sudo apt-get install -y bubblewrap socat
-      - run: npm install -g @anthropic-ai/claude-code
-      - run: claude --version
+      # Pinned, so a result says exactly which Claude Code produced it; bump deliberately.
+      # The runner image ships its own older `claude` earlier on PATH, so put npm's global bin
+      # first, and fail here rather than with "unknown command 'eval'" if it's still too old
+      # (`plugin eval` needs 2.1.269+).
+      - name: Install Claude Code
+        env:
+          CLAUDE_CODE_VERSION: 2.1.337
+        run: |
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          echo "$(npm prefix -g)/bin" >> "$GITHUB_PATH"
+      - name: Check Claude Code version
+        run: |
+          command -v claude
+          version="$(claude --version | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')"
+          echo "Claude Code $version"
+          if [ "$(printf '%s\n' 2.1.269 "$version" | sort -V | head -1)" != 2.1.269 ]; then
+            echo "::error::Claude Code $version is older than 2.1.269, the first with 'plugin eval'"
+            exit 1
+          fi
       # Fail fast if the fixtures don't scaffold or don't fail for the right reason.
       - run: node scripts/build-eval-fixtures.js --verify
       - name: claude plugin eval
