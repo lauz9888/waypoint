@@ -57,7 +57,11 @@ Read what already tells you the stack, rather than asking for everything:
 4. Existing test files/directories (`Glob` for `*.test.*`, `**/*.spec.ts`, `features/**/*.feature`
    or equivalent) to confirm a detected framework is actually in use, and to find a concrete
    existing usage example for accessibility scanning if one already exists (the way
-   `stack.example.md` cites `src/app.test.ts`/`tests/e2e/home.spec.ts`).
+   `stack.example.md` cites `src/app.test.ts`/`tests/e2e/home.spec.ts`). Classify the existing
+   unit tests by kind (the "Unit test kinds" section of `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`):
+   Grep them for real boundaries (`fs`, `child_process`, `http`/`fetch` to a real server, a
+   database client, temp directories). Note which locations hold which kind and any file that
+   mixes the two, for the `unit-test` section of `stack.md`.
 5. Build config (`vite.config.*`, or equivalent) for a non-root base path / static-host deploy
    flag, if any.
 6. Existing `README.md` for a one-line description usable as `project.summary`.

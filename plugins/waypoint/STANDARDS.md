@@ -20,7 +20,9 @@ whenever your task depends on one:
 - `.waypoint/stack.md` — prose stack facts, one `## <section>` per concern: `test-frameworks`
   (one line naming each layer's framework); `unit-test`, `bdd-test`, `e2e-test` and
   `storybook-test` (each layer's framework, file locations and naming, run command, and the
-  accessibility-scanning tool with the exact call pattern to follow); and `coverage` (the
+  accessibility-scanning tool with the exact call pattern to follow; for `unit-test`, also where
+  each of the two unit test kinds lives and how to run one kind alone — see "Unit test kinds");
+  and `coverage` (the
   project's coverage method version, as a `` **Coverage method version:** `vN` `` line, and the
   instrumentation plan — see "Coverage measurement").
 
@@ -64,6 +66,51 @@ the project has no convention yet, keep it in one shared place in the test code 
 a literal per file that can drift; where the project already declares a `WCAG_TAGS`-style constant
 in each test file (`.waypoint/stack.md` says which), follow that convention, and every copy must
 equal `wcagTags` exactly — a change to `wcagTags` updates all of them.
+
+## Unit test kinds
+
+The unit layer holds two kinds of test. They check different risks, so the design picks the kind
+for each case and the test author writes it that way:
+
+- **Isolated** — exercises one unit (a function, a module, a component) and nothing it depends on
+  across a boundary: every collaborator across one is replaced by plain data or an in-process
+  double. No filesystem, database, network, subprocess or test server, and the clock and
+  randomness are controlled. An in-memory DOM (jsdom, happy-dom) rendering the component under
+  test counts as isolated, and so does its in-memory Web Storage, which is a fake, not the
+  browser's. An accessibility engine scanning that DOM is isolated too: the engine is an
+  assertion, not a collaborator. Isolated tests are for a unit's own logic: its rules, edge cases
+  and failure modes, cheap to enumerate exhaustively.
+- **Integrated** — crosses at least one real boundary: the real filesystem, a database (an
+  in-memory engine or a container included), the network or a local test server, a subprocess,
+  or several of the project's own modules wired together to check the contract between them
+  rather than one module's logic. Integrated tests are for contracts and wiring: that a unit
+  talks to its real collaborator correctly (a query's shape, a serialization round-trip, a file
+  format, config loading, an adapter's mapping).
+
+Rules for both:
+
+- **Every unit test is exactly one kind**, and its kind is evident from where it lives or how it's
+  named, as `.waypoint/stack.md`'s `unit-test` section says. A test that touches a real boundary is
+  integrated wherever it sits; one in the isolated location is misclassified, and that's a QA
+  finding.
+- **A double needs its real counterpart tested.** When a change adds or changes a boundary (an
+  adapter to storage, an API client, a file format, the contract between two modules) and isolated
+  tests replace it with a double, at least one integrated test exercises the real thing on the
+  other side. Otherwise the double only confirms the designer's own assumption about it. The
+  design's "Test impact" either assigns that integrated case or says why the boundary can't or
+  needn't be tested that way (e.g. a third-party service with no test instance, verified at e2e).
+- **Integrated tests stay self-contained.** They set up and tear down everything they use, don't
+  depend on test order, and need nothing that `<pm> run test:unit` can't start itself. A test that
+  needs a deployed service or a running app belongs at the e2e layer.
+- **Both kinds run under `<pm> run test:unit`** (the package script contract doesn't change).
+  `.waypoint/stack.md`'s `unit-test` section says how to run one kind on its own. A project with no
+  integrated tests yet says so there, and names where the first one will go.
+- **Coverage counts both kinds as the unit layer.** That leaves the measurement unchanged, but
+  one effect needs watching: an integrated test credits every module it passes through, whether or
+  not it asserts anything about them. Branching logic that only integrated tests reach is a
+  candidate for `qa-reviewer`'s assertion-effectiveness challenge. A project that starts reporting
+  the two kinds' coverage separately is changing its measurement, so it bumps its coverage method
+  version and adds an ADR ("Coverage measurement", calibration requirement 7).
 
 ## Combined coverage threshold
 
