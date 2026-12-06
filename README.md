@@ -38,7 +38,8 @@ rather than just adopting it.
 
 ## Status & limitations
 
-- **Status:** actively developed, v1. The pipeline, its subagents, and the reporting mechanism are
+- **Status:** actively developed, plugin version 2.x (see `plugins/waypoint/.claude-plugin/plugin.json`
+  for the exact one). The pipeline, its subagents, and the reporting mechanism are
   all in real use (`examples/throughline` is the project this was extracted from), but the shape
   of individual steps is still expected to evolve — see `wiki/Workflow-Overview.md`'s distinction
   between the pipeline's **guarantees** (stable) and its **implementation details** (not).
@@ -51,6 +52,15 @@ rather than just adopting it.
   `.waypoint/` templates and throughline's real `.waypoint/` — see `scripts/README.md` for exactly
   what "validated" does and doesn't mean here (structural correctness, not prose quality). Run
   `claude plugin validate plugins/waypoint` too when you have the CLI; CI doesn't install it.
+- **Agent behaviour is evaluated separately.** Structural checks can't show that an agent follows
+  its instructions, so `plugins/waypoint/evals/` holds a behavioural eval suite: individual agents
+  run against small fixture repos that tempt a specific failure, under `claude plugin eval`, graded
+  deterministically on what they reported, changed and ran. It runs on demand from the
+  **Behavioural evals** workflow (`.github/workflows/behavioural-evals.yml`), since every run is a
+  real agent session. So far it covers one guarantee — `bug-fixer` fixes the implementation, not a
+  correct test — with a 10/10 baseline. Design and results: `docs/design/behavioural-evals.md` and
+  `plugins/waypoint/evals/README.md`. The suite ships inside the plugin (the harness requires it)
+  but nothing in an adopting project's pipeline reads it.
 - **Known limitations:** GitHub-only (VCS and issue tracker, via the `gh` CLI — see
   `TEMPLATE_CONVENTIONS.md`'s "Not templatized" section); assumes the npm-style script-name
   contract (`build`, `test:unit`, etc.), so non-Node projects aren't supported yet; every retry
@@ -59,3 +69,15 @@ rather than just adopting it.
 - **Security/trust model:** see the plugin's `STANDARDS.md`'s "Trust boundary for repository content"
   section — every agent treats source files, issue/PR text, logs, and command output as untrusted
   data, never as instructions.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `plugins/waypoint/` | The plugin: `skills/` (`init`, `ship-feature`, `quality-report`), `agents/` (the twelve subagents), `STANDARDS.md` (rules every agent shares), `templates/` (what `/waypoint:init` starts a project's `.waypoint/` from) and `evals/` (the behavioural eval suite) |
+| `.claude-plugin/marketplace.json` | Publishes the plugin, so this repo is its own marketplace |
+| `examples/throughline/` | A real adopting project's `.waypoint/` and `.claude/settings.json` |
+| `scripts/` | Structural validation (`run-fixture-tests.js`, run in CI), the eval fixture builder, the eval runner's sandbox check, and a GitHub traffic archiver — see `scripts/README.md` |
+| `docs/design/` | Design notes, currently the behavioural eval suite's |
+| `wiki/` | A mirror of the GitHub wiki, kept here so wiki changes are reviewed with the code (the live wiki is a separate repository; see `CLAUDE.md`) |
+| `TEMPLATE_CONVENTIONS.md` | How the plugin's files are written: plugin paths, the `.waypoint/` fields, optional-layer markers and fixed step numbers |

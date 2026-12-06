@@ -200,7 +200,9 @@ Each shows, per period: release velocity, defect density, a shift-left breakdown
 pipeline stage caught each defect (with an explicit **post-merge delivery-failure rate** — the
 share of failures only caught *after* a change already merged, meaning the CD workflow itself
 failed, not necessarily that a defect reached a live user), average time to deliver a requirement,
-coverage trend, and bug-fix churn — plus a plain-language "here's the trend" summary so you don't
+coverage trend, mutation score and performance trends, assurance (requirements verified, and
+releases shipped with unresolved significant risks), how often manual testing was performed and
+what it found, and bug-fix churn — plus a plain-language "here's the trend" summary so you don't
 have to read the raw table to get the headline.
 
 **When it's triggered automatically.** Every successful release to live counts toward a running
@@ -262,7 +264,7 @@ deploy target, etc.), so `stack.md` gets rewritten with the same care as the fir
 
 ## Troubleshooting / FAQ
 
-**"My project isn't Node/npm-based."** Waypoint v1 assumes the npm-style script-name contract
+**"My project isn't Node/npm-based."** This version of Waypoint assumes the npm-style script-name contract
 (`build`, `test:unit`, etc.) — see [Workflow Overview](Workflow-Overview#whats-fixed-not-configurable)
 for why that's a fixed assumption right now rather than a setup question.
 
@@ -286,8 +288,20 @@ something it can't resolve. You'll be asked whether to keep trying, take over ma
 the run — this is expected behavior for a genuinely stuck loop, not a bug.
 
 **"Where do I see what a run actually did?"** `reports/<date>-<slug>.md`, written automatically at
-the end of every successful run — requirements, solution, every test file touched, every bug raised
-and its resolution, and total time.
+the end of every run that merged (including one whose deployment then failed, which the report
+records as its outcome) — the assurance summary, requirement-level assurance and residual risks,
+the manual-test decision, the solution, every test file touched, every bug raised and its
+resolution, and total time. It reaches `main` through the run's housekeeping PR.
+
+**"A fix was reported as unverified."** The agent that fixes failures only reports a fix once it
+has re-run the failing command and seen it pass. If it couldn't run the command at all — a
+permission or sandbox error, a missing tool — it reports itself blocked, listing what it changed
+and saying the change is unverified, rather than claiming success. The pipeline then runs the
+command itself: if it can, the result decides (a pass is committed as the fix, a failure goes back
+for another attempt). If it can't either, nothing is committed and you're asked to fix the
+environment and re-run, take over, or abandon — usually it's a tool that isn't installed, or a
+command Claude Code isn't allowed to run in your session. Either way it counts toward that loop's
+5-attempt cap.
 
 **"Where do I see trends over time — velocity, defect rates, delivery time?"**
 `reports/metrics/weekly-<date>.md` and `monthly-<date>.md`, written automatically every 10

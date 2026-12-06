@@ -74,6 +74,18 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
   no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`.
 
+Not part of the validation suite:
+
+- `ci/prepare-eval-sandbox.sh` — used by `.github/workflows/behavioural-evals.yml` (needs `sudo`).
+  Relaxes the Ubuntu runner's AppArmor restrictions so Claude Code's Linux sandbox can create the
+  nested user namespace it needs, prints diagnostics, and fails the job before any model call if
+  the sandbox's own pattern (a user namespace inside `bwrap`'s) still doesn't work. Without it,
+  every agent Bash call in an eval fails while the job can still go green.
+- `archive-traffic.js` — merges the repo's GitHub traffic stats (daily clones and views, which
+  GitHub keeps for only 14 days, plus top referrers) into `.traffic-history/traffic.json`, which is
+  gitignored. Needs `gh` logged in with push access. Clones are the closest proxy for plugin
+  installs, but include your own clones and CI checkouts.
+
 ## Running it
 
 ```
