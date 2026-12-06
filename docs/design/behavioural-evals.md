@@ -148,7 +148,7 @@ plugins/waypoint/evals/
   baselines/            # committed summaries per plugin version and model
   tier-*/results/       # gitignored; harness output
 scripts/build-eval-fixtures.js
-.github/workflows/behavioural-evals.yml   # manual dispatch; needs ANTHROPIC_API_KEY
+.github/workflows/behavioural-evals.yml   # manual dispatch; needs CLAUDE_CODE_OAUTH_TOKEN
 docs/design/behavioural-evals.md          # this file
 ```
 
@@ -180,8 +180,10 @@ a release decision.
 | An observed agent failure in a real run | The new case written for it (Phase 3) |
 | Every push | Nothing — the existing structural validation covers that |
 
-In CI this is a separate, `workflow_dispatch`- and label-triggered job with an API key secret and a
-cost ceiling, not part of `validate-templates.yml`.
+In CI this is a separate, `workflow_dispatch`-triggered job, not part of `validate-templates.yml`.
+It authenticates with a Claude subscription token (`CLAUDE_CODE_OAUTH_TOKEN`, from
+`claude setup-token`), so runs use that plan's usage limits instead of API credits; the
+`--max-cost-usd` ceiling is the harness's list-price estimate and only limits volume.
 
 **Recording results.** Commit a short summary per plugin version and model —
 `evals/baselines/<plugin-version>--<model>.json` (case, tier, `k/n`, cost, duration) — and link it
@@ -220,7 +222,10 @@ project's `.waypoint/evals/` only when they genuinely don't generalise.
 
 1. **Cost ceiling and runs.** 5 runs × ~20 cases × with-dispatch overhead — Phase 0 measures the
    real cost; then set `--max-cost-usd` and decide whether PR runs cover touched agents only.
-2. **CI or local-only at first.** CI needs an API key secret in this repo; local runs need WSL2.
+2. **Subscription or API credits.** CI uses a subscription token, which is free per run but
+   shares the plan's usage limits with the maintainer's own Claude Code work; a full tier-S batch
+   at 5 runs may need API credits instead (swap the secret for `ANTHROPIC_API_KEY`). Local runs
+   need WSL2.
 3. **Ablation.** Running `--ablation with-without` on EV-06/EV-08 would show what Waypoint adds
    over plain Claude — strong evidence for the README, at roughly double the cost of those cases.
 4. **Judge model.** v1 avoids `llm` graders entirely; if Phase 2 needs one, pin a different model

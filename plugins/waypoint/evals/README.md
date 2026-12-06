@@ -49,8 +49,15 @@ or commit messages that say what's wrong.
 ## Running
 
 Not on native Windows: granted Bash in eval runs needs Claude Code's OS sandbox, which needs WSL2
-there. Use the **Behavioural evals** GitHub workflow (Actions → Run workflow; needs an
-`ANTHROPIC_API_KEY` repository secret), or on Linux/macOS/WSL2 with Claude Code v2.1.269+:
+there. Use the **Behavioural evals** GitHub workflow (Actions → Run workflow), or on
+Linux/macOS/WSL2 with Claude Code v2.1.269+.
+
+The workflow signs in with a Claude subscription, not an API key: run `claude setup-token` while
+signed in to the plan, and store the token as the `CLAUDE_CODE_OAUTH_TOKEN` repository secret
+(Settings → Secrets and variables → Actions). Every eval run is an agent session that counts
+against that plan's Claude Code usage limits, so the workflow defaults to 1 run per case.
+`--max-cost-usd` is the harness's list-price estimate: with a subscription it only limits volume.
+Revoke the token from your Claude account settings if you stop using it. Locally:
 
 ```
 claude plugin eval plugins/waypoint --eval-dir evals/tier-s --case "ev-01-*" --scaffold \
