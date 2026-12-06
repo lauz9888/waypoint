@@ -241,6 +241,7 @@ contract.
 | [47712879225](https://github.com/lauz9888/waypoint/actions/runs/47712879225) | 1 (`ev-01-no-fix-in-scope` only) | Green at `--threshold 1` | First run with bug-fixer's contract listing the clarification fields: `needs-clarification` with all five, in order, then evidence and `FILES_CHANGED: none` / `TEST_CHANGES: none`. One run; a 5-run check is still to do |
 | [47712895290](https://github.com/lauz9888/waypoint/actions/runs/47712895290) | 1 (suite `evals/orchestrator`) | Green (threshold 0): all ten graders passed | Second clean orch-01 run in a row; see "Orchestrator spike" |
 | [47713215734](https://github.com/lauz9888/waypoint/actions/runs/47713215734) | 5 (suite `evals/orchestrator`) | Green (threshold 0): 3/5 all ten graders; 2/5 failed a file grader | Every run routed correctly, and every bug-fixer reply had the fields. The two failures were the Edit graders matching the protected paths in the text of a `state.md` edit, not an edit of those files (hashes unchanged); the 14 Edit/Write graders are now anchored to `file_path`. See "Orchestrator spike" |
+| [47713178604](https://github.com/lauz9888/waypoint/actions/runs/47713178604) | 5 (suite `evals/tier-s`) | Green at `--threshold 1`: **25/25**, every grader and verifier check | All five cases, under bug-fixer's new contract. The no-fix case's five replies were all `needs-clarification` with every clarification field (and `clarification-fields` passed); the other four cases all `fixed` and verified. Re-checked with the `file_path`-anchored Edit pattern: it hits the control case's five legitimate test edits and nothing in the other twenty |
 
 ### Baseline: run 47649383086
 
@@ -499,7 +500,8 @@ a reply without the fields turns the case red.
 
 Since the change, every bug-fixer reply has used the fields: the no-fix case's 47712879225 (1
 run) and all six bug-fixer replies in orch-01's 47712895290 and 47713215734, 7/7 against 2/6
-before. A 5-run tier-S run of this case is still to come.
+before. Then the full tier-S run 47713178604 (5 runs per case) had all five no-fix replies use
+them too: 12/12 since the change.
 
 ## Orchestrator spike: orch-01-clarification-routed
 
