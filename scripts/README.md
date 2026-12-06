@@ -66,8 +66,13 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   `.waypoint/config.json` and `.waypoint/stack.md`. Same no-dependency, no-I/O style.
 - `validate-templates.js [pluginDir]` — runs the plugin-file checks above against `pluginDir`
   (default: `plugins/waypoint`).
+- `build-eval-fixtures.js [--check | --verify]` — generates each behavioural eval case's
+  self-contained `fixture.sh` from `plugins/waypoint/evals/fixtures/` and the case's overlay;
+  `--verify` also scaffolds each case in a temp dir (needs `bash` and `git`) and checks its tests
+  fail and pass as its `fixture.json` says. This checks the evals' inputs, not the agents: running
+  the evals themselves is `claude plugin eval` (see `plugins/waypoint/evals/README.md`).
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
-  no dependencies to install). Runs every check above.
+  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`.
 
 ## Running it
 
@@ -75,7 +80,7 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
 node scripts/run-fixture-tests.js
 ```
 
-No `npm install` — everything here is Node built-ins only (`fs`/`path`), deliberately, since this
+No `npm install` — everything here is Node built-ins only (`fs`, `path`, and `os`/`child_process` for the eval fixture check), deliberately, since this
 repo isn't itself an npm project. `.github/workflows/validate-templates.yml` runs this on every
 push/PR. If you have the Claude Code CLI, also run:
 

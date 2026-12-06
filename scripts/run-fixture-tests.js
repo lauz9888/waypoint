@@ -10,7 +10,10 @@
  *   layers an agent can read them with (validate-templates.js);
  * - the plugin's .waypoint/ templates, and that stack.example.md is examples/throughline's real one;
  * - examples/throughline: its .waypoint/config.json and stack.md are valid, and its
- *   .claude/settings.json enables the plugin the way /waypoint:init writes it.
+ *   .claude/settings.json enables the plugin the way /waypoint:init writes it;
+ * - the behavioural eval fixtures: every case's generated fixture.sh is current, the fixture
+ *   bases' .waypoint/ files are valid, and each scaffolded fixture fails for the reason its case
+ *   says (build-eval-fixtures.js). This checks the inputs to the evals, not the agents.
  *
  * Usage: node scripts/run-fixture-tests.js
  */
@@ -19,6 +22,7 @@ const fs = require('fs');
 const path = require('path');
 const { validate, PLUGIN_NAME } = require('./validate-templates');
 const { validateConfig, validateStack } = require('./lib/waypoint-config');
+const { checkEvalFixtures, verifyEvalFixtures } = require('./build-eval-fixtures');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', PLUGIN_NAME);
@@ -112,6 +116,8 @@ function main() {
     "identical to examples/throughline's stack.md."
   );
   check('examples/throughline: .claude', checkProjectSettings(path.join(THROUGHLINE_DIR, '.claude')), 'enables the plugin as /waypoint:init writes it.');
+  const fixtureErrors = checkEvalFixtures();
+  check('evals: fixtures', fixtureErrors.length ? fixtureErrors : verifyEvalFixtures(), 'scaffolds are current and each fixture fails for the reason its case says.');
 
   if (anyFailure) {
     console.error('\nOne or more checks failed.');

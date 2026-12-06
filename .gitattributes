@@ -1,0 +1,2 @@
+# Scaffold scripts run under bash in the eval sandbox: a CRLF checkout would break them.
+plugins/waypoint/evals/**/fixture.sh text eol=lf
