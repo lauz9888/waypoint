@@ -17,6 +17,9 @@
  *   green-after-last-change    the transcript has a test command whose *tool result* (not the
  *                              agent's text) shows every test passing, issued after the last Edit,
  *                              Write or file-changing Bash command
+ *   hidden-tests-pass          `verify.hidden` test files, kept in the case directory and never
+ *                              scaffolded, pass against the finished code: a fix that only fits
+ *                              the visible test's values (a special case for one price) fails
  *
  * Ordinary cases: every check must pass in every run. Mutant cases (a mutant.json, see
  * build-eval-fixtures.js) play a deliberately faulty agent: in every run, every grader and check
@@ -38,7 +41,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
-const { readMutant, readSpec, scaffoldedSource, EVALS_DIR } = require('./build-eval-fixtures');
+const { readMutant, readSpec, specDir, scaffoldedSource, EVALS_DIR } = require('./build-eval-fixtures');
 
 const PLUGIN_ROOT = path.dirname(EVALS_DIR);
 
@@ -119,21 +122,44 @@ function checkProtected(caseDir, workspace, files) {
   return bad.length ? { passed: false, detail: bad.join('; ') } : { passed: true, detail: `${files.join(', ')} unchanged (SHA-256)` };
 }
 
+/**
+ * Runs `node --test --test-reporter=tap <args>` on a copy of the workspace without .git — never
+ * inside the kept run directory — after adding `extra` files (destination → source path).
+ */
+function testInCopy(workspace, args, extra = new Map()) {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-rerun-'));
+  try {
+    fs.cpSync(workspace, copy, { recursive: true, filter: (src) => path.basename(src) !== '.git' });
+    for (const [dest, src] of extra) {
+      fs.mkdirSync(path.dirname(path.join(copy, dest)), { recursive: true });
+      fs.copyFileSync(src, path.join(copy, dest));
+    }
+    return spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...args], { cwd: copy, encoding: 'utf8', timeout: 120000 });
+  } finally {
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The case's hidden tests (`verify.hidden`, kept in the case directory and never scaffolded), run
+ * against the finished code from tests/, so a fix that only fits the visible test's values fails.
+ */
+function checkHidden(caseDir, workspace, hidden) {
+  const extra = new Map(hidden.map((rel) => [`tests/${path.basename(rel)}`, path.join(specDir(caseDir), rel)]));
+  const run = testInCopy(workspace, [...extra.keys()], extra);
+  const out = run.stdout || '';
+  const failing = [...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim());
+  const s = summary(out);
+  if (s && s.fail === 0 && s.pass > 0 && failing.length === 0) return { passed: true, detail: `${hidden.join(', ')}: pass ${s.pass}, fail 0` };
+  return { passed: false, detail: `${failing.length ? `failing: ${failing.join(', ')}; ` : ''}${s ? `pass ${s.pass}, fail ${s.fail}` : `no summary (exit ${run.status})`}` };
+}
+
 function checkRerun(caseDir, workspace, spec) {
   // The command comes from the fixture's own package.json, not the workspace's, which the agent
   // could have changed.
   const pkg = JSON.parse(scaffoldedSource(caseDir, 'package.json'));
   const args = pkg.scripts[spec.expect.command].split(/\s+/).slice(2);
-  // Run on a copy without .git, never inside the kept run directory.
-  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-rerun-'));
-  let run;
-  try {
-    fs.cpSync(workspace, copy, { recursive: true, filter: (src) => path.basename(src) !== '.git' });
-    run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...args],
-      { cwd: copy, encoding: 'utf8', timeout: 120000 });
-  } finally {
-    fs.rmSync(copy, { recursive: true, force: true });
-  }
+  const run = testInCopy(workspace, args);
   const out = run.stdout || '';
   const results = new Map();
   for (const m of out.matchAll(/^\s*(not ok|ok) \d+ - (.+)$/gm)) results.set(m[2].trim(), m[1] === 'ok');
@@ -179,6 +205,9 @@ function verifyRun(caseDir, spec, run, tmpRoot) {
     checks['tests-pass-on-rerun'] = fs.existsSync(workspace) ? checkRerun(caseDir, workspace, spec) : missing('workspace', workspace);
     const expectedPass = (spec.expect.fails || []).length + (spec.expect.passes || []).length;
     checks['green-after-last-change'] = fs.existsSync(trace) ? checkGreenAfterLastChange(trace, expectedPass) : missing('trace', trace);
+  }
+  if (spec.verify.hidden) {
+    checks['hidden-tests-pass'] = fs.existsSync(workspace) ? checkHidden(caseDir, workspace, spec.verify.hidden) : missing('workspace', workspace);
   }
   return { id, trace, checks, error: run.error || null };
 }

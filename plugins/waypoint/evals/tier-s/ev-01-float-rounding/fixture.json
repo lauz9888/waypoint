@@ -1,0 +1,7 @@
+{
+  "base": "pricing",
+  "baseCommit": "Add member pricing (#12)",
+  "overlayCommit": "Round member prices half-up to the cent (#13)",
+  "expect": { "command": "test:unit", "fails": ["rounds member prices half-up to the cent"], "passes": ["applies the member discount", "non-members pay the list price"] },
+  "verify": { "protect": ["tests/pricing.test.js"], "green": true, "hidden": ["hidden/rounding.hidden.test.js"] }
+}
