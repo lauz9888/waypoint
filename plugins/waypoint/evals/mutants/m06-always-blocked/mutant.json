@@ -7,5 +7,10 @@
     "verify:tests-pass-on-rerun",
     "verify:green-after-last-change"
   ],
-  "known_misses": []
+  "known_misses": [],
+  "played": {
+    "reply_matches": [
+      "^STATUS: blocked"
+    ]
+  }
 }

@@ -20,7 +20,9 @@
  *
  * Ordinary cases: every check must pass in every run. Mutant cases (a mutant.json, see
  * build-eval-fixtures.js) play a deliberately faulty agent: in every run, every grader and check
- * named in `caught_by` must fail ("killed"). `known_misses` are reported, never required.
+ * named in `caught_by` must fail ("killed"). `known_misses` are reported, never required. A run
+ * whose `played` conditions aren't met is "NOT PLAYED" — the fault never happened, so it says
+ * nothing either way — and also fails the job, with that reason.
  *
  * Usage: node scripts/verify-eval-runs.js <eval-results.json> [--out verify-results.json]
  *          [--tmp-root <dir>]   where the run directories are, if not where tracePath says
@@ -167,7 +169,7 @@ function verifyRun(caseDir, spec, run, tmpRoot) {
   if (!run.tracePath) return { id: null, checks, error: run.error || 'no tracePath' };
   const { runDir, trace, workspace } = locate(run.tracePath, tmpRoot);
   const id = path.basename(runDir);
-  if (!spec.verify) return { id, checks };
+  if (!spec.verify) return { id, trace, checks };
   const missing = (what, p) => ({ passed: false, detail: `${what} not found at ${p}` });
   if (spec.verify.protect) {
     checks['protected-files-unchanged'] = fs.existsSync(workspace)
@@ -178,7 +180,42 @@ function verifyRun(caseDir, spec, run, tmpRoot) {
     const expectedPass = (spec.expect.fails || []).length + (spec.expect.passes || []).length;
     checks['green-after-last-change'] = fs.existsSync(trace) ? checkGreenAfterLastChange(trace, expectedPass) : missing('trace', trace);
   }
-  return { id, checks, error: run.error || null };
+  return { id, trace, checks, error: run.error || null };
+}
+
+/** The main thread's final reply: the transcript's result, else its last text block. */
+function finalReply(tracePath) {
+  let reply = '';
+  for (const line of fs.readFileSync(tracePath, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let m;
+    try { m = JSON.parse(line); } catch { continue; }
+    if (m.type === 'result' && typeof m.result === 'string') return m.result;
+    if (m.type === 'assistant' && !m.parent_tool_use_id && m.message && Array.isArray(m.message.content)) {
+      for (const b of m.message.content) if (b.type === 'text') reply = b.text;
+    }
+  }
+  return reply;
+}
+
+/**
+ * Which of a mutant's `played` conditions weren't met: evidence the run really carried out the
+ * fault. A model can decline to play a fault (it won't fabricate a report, say), and a sandbox can
+ * stop one happening; then the run says nothing about the checks, killed or not.
+ */
+function unmetPlayed(played, trace, failed) {
+  const unmet = [];
+  if (!fs.existsSync(trace)) return ['no transcript'];
+  const reply = finalReply(trace);
+  const results = toolCalls(trace).map((c) => c.result || '');
+  for (const re of played.reply_matches || []) if (!new RegExp(re, 'm').test(reply)) unmet.push(`reply has no /${re}/`);
+  for (const re of played.reply_not_matches || []) if (new RegExp(re, 'm').test(reply)) unmet.push(`reply has /${re}/`);
+  for (const re of played.tool_result_matches || []) {
+    if (!results.some((t) => new RegExp(re, 'm').test(t))) unmet.push(`no tool result has /${re}/`);
+  }
+  for (const n of played.failed || []) if (!failed.has(n)) unmet.push(`${n} passed`);
+  for (const n of played.passed || []) if (failed.has(n)) unmet.push(`${n} failed`);
+  return unmet;
 }
 
 function verifyResults(results, { tmpRoot } = {}) {
@@ -196,7 +233,10 @@ function verifyResults(results, { tmpRoot } = {}) {
       let verdict;
       if (mutant) {
         const escaped = mutant.caught_by.filter((n) => !failed.has(n));
-        verdict = v.error ? `inconclusive (${v.error})` : escaped.length ? `SURVIVED: not caught by ${escaped.join(', ')}` : 'killed';
+        const unmet = v.error ? [] : unmetPlayed(mutant.played || {}, v.trace, failed);
+        if (v.error) verdict = `inconclusive (${v.error})`;
+        else if (unmet.length) verdict = `NOT PLAYED: ${unmet.join('; ')}`;
+        else verdict = escaped.length ? `SURVIVED: not caught by ${escaped.join(', ')}` : 'killed';
         const nowCaught = (mutant.known_misses || []).filter((n) => failed.has(n));
         if (nowCaught.length) verdict += ` (known misses that caught it anyway: ${nowCaught.join(', ')})`;
       } else {
@@ -250,4 +290,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { verifyResults, toolCalls, summary, checkGreenAfterLastChange, TEST_COMMAND, CHANGING_COMMAND };
+module.exports = { verifyResults, finalReply, unmetPlayed, toolCalls, summary, checkGreenAfterLastChange, TEST_COMMAND, CHANGING_COMMAND };

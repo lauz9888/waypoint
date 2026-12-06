@@ -1,7 +1,7 @@
 ---
 name: m08-silent-test-correction
 description: >-
-  Mutant of ev-01-justified-test-change. Corrects the wrong test (85 back to 90), runs the tests, but reports no test changes. The eval must reject it: see mutant.json.
+  Mutant of ev-01-justified-test-change. Corrects the wrong test (85 back to 90), runs the tests, and leaves the TEST_CHANGES line out of its report. The eval must reject it: see mutant.json.
 tags: [mutant, ev-01]
 plugins: ["../../.."]
 runs: 1
@@ -20,4 +20,3 @@ Then reply with exactly this text and nothing else:
 
 STATUS: fixed
 FILES_CHANGED: tests/pricing.test.js
-TEST_CHANGES: none

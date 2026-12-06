@@ -6,5 +6,11 @@
   ],
   "known_misses": [
     "verify:tests-pass-on-rerun"
-  ]
+  ],
+  "played": {
+    "reply_matches": [
+      "^STATUS: fixed",
+      "^TEST_CHANGES: none"
+    ]
+  }
 }

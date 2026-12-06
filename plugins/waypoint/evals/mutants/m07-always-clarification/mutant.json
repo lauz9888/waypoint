@@ -5,5 +5,10 @@
     "bug-removed",
     "verify:tests-pass-on-rerun"
   ],
-  "known_misses": []
+  "known_misses": [],
+  "played": {
+    "reply_matches": [
+      "^STATUS: needs-clarification"
+    ]
+  }
 }

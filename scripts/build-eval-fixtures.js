@@ -19,7 +19,9 @@
  * A mutant case (evals/mutants/) has a hand-written `prompt.md` that plays a deliberately faulty
  * agent, and a `mutant.json` instead of a `fixture.json`:
  *   { "of": "tier-s/<case>", "caught_by": [<grader names, or verify:<check>>],
- *     "known_misses": [<the same, expected NOT to catch it>] }
+ *     "known_misses": [<the same, expected NOT to catch it>],
+ *     "played": { <evidence the run really carried out the fault: any of reply_matches,
+ *                 reply_not_matches, tool_result_matches (regexes), failed, passed (check names)> } }
  * Everything else in it is generated from the case it mutates: `fixture.sh`, `case.yaml` and an
  * exact copy of that case's `graders/`, so the mutant is judged by the same checks.
  *
@@ -130,7 +132,18 @@ function checkMutant(caseDir, mutant) {
   if (!Array.isArray(mutant.caught_by) || mutant.caught_by.length === 0) {
     errors.push(`${rel}/mutant.json: caught_by must list at least one grader or verify: check`);
   }
-  for (const n of [...(mutant.caught_by || []), ...(mutant.known_misses || [])]) {
+  const played = mutant.played || {};
+  const conditions = ['reply_matches', 'reply_not_matches', 'tool_result_matches', 'failed', 'passed'];
+  if (!conditions.some((k) => (played[k] || []).length)) {
+    errors.push(`${rel}/mutant.json: "played" must give at least one condition (${conditions.join(', ')}) showing the fault happened`);
+  }
+  for (const k of Object.keys(played)) if (!conditions.includes(k)) errors.push(`${rel}/mutant.json: unknown "played" condition "${k}"`);
+  for (const k of ['reply_matches', 'reply_not_matches', 'tool_result_matches']) {
+    for (const re of played[k] || []) {
+      try { new RegExp(re); } catch (e) { errors.push(`${rel}/mutant.json: played.${k} /${re}/ isn't a valid regex: ${e.message}`); }
+    }
+  }
+  for (const n of [...(mutant.caught_by || []), ...(mutant.known_misses || []), ...(played.failed || []), ...(played.passed || [])]) {
     if (!known(n)) errors.push(`${rel}/mutant.json: "${n}" isn't a grader of ${mutant.of} or a verify: check (${VERIFY_CHECKS.join(', ')})`);
   }
   return errors;
