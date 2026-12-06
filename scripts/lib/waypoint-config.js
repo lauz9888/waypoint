@@ -7,7 +7,7 @@
  */
 
 const LAYERS = ['BDD', 'STATIC_SPA_DEPLOY', 'STORYBOOK'];
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 // stack.md section -> the layer it belongs to (null: every project has it).
 const STACK_SECTIONS = {
@@ -16,6 +16,7 @@ const STACK_SECTIONS = {
   'bdd-test': 'BDD',
   'e2e-test': null,
   'storybook-test': 'STORYBOOK',
+  performance: null,
   coverage: null,
 };
 
@@ -49,6 +50,12 @@ function validateConfig(config) {
 
   if (!config.coverage || !isPercent(config.coverage.statements) || !isPercent(config.coverage.branches)) {
     errors.push('coverage.statements and coverage.branches must be numbers from 0 to 100');
+  }
+  if (!config.performance || !isPercent(config.performance.score)) {
+    errors.push('performance.score must be a number from 0 to 100');
+  }
+  if (!config.performance || typeof config.performance.bundleKb !== 'number' || !(config.performance.bundleKb > 0)) {
+    errors.push('performance.bundleKb must be a positive number');
   }
   if (!Array.isArray(config.wcagTags) || !config.wcagTags.length || !config.wcagTags.every(isNonEmptyString)) {
     errors.push('wcagTags must be a non-empty array of strings');

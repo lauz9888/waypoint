@@ -90,11 +90,11 @@ below. The 22 steps fall into eight phases:
 | **1. Requirements** | 1–2 | The user's request becomes a precise, testable `requirements.md` — the first human gate. |
 | **2. Design** | 3 | A solution design — including a change-impact analysis of what existing behavior it could break — is proposed and reviewed against the requirements until it holds up — no human gate; the reviewer is the check. |
 | **3. Branch** | 4 | A feature branch is created. |
-| **4. Test-first (red)** | 5–7 | Unit, BDD, and e2e tests (plus Storybook stories, if that layer is on) are written for behavior that doesn't exist yet, each tagged with its purpose (requirement, risk, or regression), covering the relevant negative and boundary cases, and confirmed to fail *for the right reason*. Implementation doesn't start until every requirement has at least one covering test. |
+| **4. Test-first (red)** | 5–7 | Unit, BDD, and e2e tests (plus Storybook stories, if that layer is on) are written for behavior that doesn't exist yet, each tagged with its purpose (requirement, risk, or regression), covering the relevant negative and boundary cases (with property-based tests where a rule has a wide input space), and confirmed to fail *for the right reason*. Implementation doesn't start until every requirement has at least one covering test. |
 | **5. Implementation (green)** | 8 | The implementer builds to the approved design and requirements — the red tests are immediate, executable evidence it got there, not the complete definition of done — while staying scoped to what the design describes. |
-| **6. Full suites + bug loops** | 9–11 (+ 11a with Storybook) | Each full test suite runs; any failure is filed as a GitHub issue and fixed in a loop until green. |
-| **7. Quality gates** | 12–14 | QA review (two-way requirements trace, change-impact scope, assertion effectiveness, residual risks) + combined coverage gate, an optional pre-merge base-path smoke check, then manual testing — the second human gate, informed by an assurance summary and with the decision recorded either way. |
-| **8. Ship** | 15–22 | Merge, CI/CD (watched, with an autonomous CI bug-fix loop; CD failures are logged, not auto-fixed, and the release is recorded as merged-but-not-live rather than shipped), then docs reconciliation, the post-change report, and the release metrics land together as one reviewed housekeeping PR (not direct pushes to `main`) before cleanup. Before merging, the branch is synced with the latest `main`, and every check must pass on that exact commit; any change made after QA approved (a CI fix, a manual-test fix, a conflict resolution) is re-reviewed by QA first. |
+| **6. Full suites + bug loops** | 9–11 (+ 11a with Storybook) | Each full test suite runs — e2e in every browser engine and viewport the project supports, Storybook with visual comparisons — and any failure is filed as a GitHub issue and fixed in a loop until green. |
+| **7. Quality gates** | 12–14 | QA review (two-way requirements trace, change-impact scope, assertion effectiveness backed by mutation testing of the changed code, residual risks) + combined coverage gate + performance budgets, an optional pre-merge base-path smoke check, then manual testing — the second human gate, informed by an assurance summary and with the decision recorded either way. |
+| **8. Ship** | 15–22 | Merge, CI/CD (watched, with an autonomous CI bug-fix loop; CD failures are logged, not auto-fixed, and the release is recorded as merged-but-not-live rather than shipped; after a successful deploy a smoke test runs against the live app, and a failure there is raised with you straight away), then docs reconciliation, the post-change report, and the release metrics land together as one reviewed housekeeping PR (not direct pushes to `main`) before cleanup. Before merging, the branch is synced with the latest `main`, and every check must pass on that exact commit; any change made after QA approved (a CI fix, a manual-test fix, a conflict resolution) is re-reviewed by QA first. |
 
 #### The flow
 
@@ -113,7 +113,8 @@ flowchart TD
     K --> L["CI / CD"]
     L --> M["CI bug-fix loop\n(autonomous)"]
     M --> N["CD failure logging\n(not auto-fixed)"]
-    N --> O["Docs + report + release metrics\non one housekeeping PR"]
+    N --> S["Post-deploy smoke test\n(live URL; failure goes to you)"]
+    S --> O["Docs + report + release metrics\non one housekeeping PR"]
     O --> P["Auto-merge housekeeping PR\n(watch for a redeploy it triggers)"]
     P --> Q(["Cleanup"])
 
@@ -165,6 +166,31 @@ place for its kind, and a boundary that's only ever been tested through a double
 Both kinds run under `test:unit` and count as the unit layer in the coverage gate. Each project's
 `.waypoint/stack.md` says where each kind lives and how to run one on its own.
 
+### Other test levels
+
+Alongside the layers, a few more checks run on every change. Each one catches something the
+others structurally can't:
+
+- **Property-based tests** — for rules with a wide input space (round-trips, invariants,
+  validators, limits), isolated unit tests also state a property that must hold for every input
+  and let a library generate hundreds of cases, shrinking any failure to the smallest example.
+- **Browser and viewport matrix** — e2e tests run in Chromium, Firefox and WebKit on desktop and
+  on at least one emulated phone, unless the project records that it supports fewer. Responsive,
+  touch and hover-only behavior gets a case on the phone viewport.
+- **Mutation testing on changed code** — at the QA step, a tool makes small deliberate bugs in the
+  lines the change touched and reruns the unit tests. A bug the tests don't notice is a gap; in
+  code behind a critical requirement it blocks, otherwise it's reported. The score is tracked over
+  time.
+- **Visual regression** *(Storybook layer)* — every story is screenshotted and compared with a
+  committed baseline rendered in one pinned environment. Baselines change only where the design
+  says the look changes, QA looks at every changed one, and so do you at the manual test gate.
+- **Performance budgets** — a minimum Lighthouse score and a maximum bundle size, set in
+  `.waypoint/config.json` and checked at QA and in CI. A change that misses one is fixed; only you
+  can raise a budget.
+- **Post-deploy smoke test** — after every deployment, a handful of `@smoke`-tagged e2e tests run
+  against the live URL. A failure means the change is live and broken: it's filed and brought to
+  you to decide whether to revert or fix forward, never fixed automatically.
+
 ### Optional layers
 
 Not every project needs every layer. Three are toggled per adopting project (see the
@@ -193,7 +219,7 @@ Two things are deliberately **not** templated, in this version:
 - **GitHub** as the VCS and issue tracker — every `gh` CLI call is literal. Supporting another host
   is real work with no proven demand yet.
 - **The npm-style script-name contract** (`build`, `typecheck`, `lint`, `test:unit`, `test:e2e`,
-  `test:coverage:merge`, etc.) — every adopting project commits to these script *names*, whatever
+  `test:smoke`, `test:mutation`, `test:perf`, `test:coverage:merge`, etc.) — every adopting project commits to these script *names*, whatever
   tool actually implements each one.
 
 Accessibility scanning is *not* optional either, but for the opposite reason: Waypoint's whole
@@ -214,7 +240,7 @@ proceed until the check passes:
 | G3 | Opening the PR, merging | Every commit that changed a test was either a test author's or passed an independent test-expectation review. |
 | G4 | Manual testing, merging | QA's approval is for the code as it is *now*. Any later change to the feature's diff — a CI fix, a manual-test fix, resolving a conflict with `main` — means QA revalidates it first. |
 | G5 | Merging | The branch contains the latest `main`, and every check on the PR, not just the ones branch protection marks required, passed on the exact commit being merged. Waypoint doesn't assume the repo has branch protection set up. |
-| G6 | Recording a deployment | The CD run being reported is for the merged commit and actually succeeded. |
+| G6 | Recording a deployment | The CD run being reported is for the merged commit and its deploy actually succeeded. The post-deploy smoke test's own result is recorded separately: it decides whether the release is *live* or *live but failing its smoke test*, never whether it deployed. |
 | G7 | Marking the run finished | Nothing the run still owes is unrecorded. A run whose housekeeping PR hasn't merged, or whose CD failure is still open, is marked *delivered with pending actions* rather than complete. |
 
 A recorded pass only covers the version it was checked against. If anything has moved since, or
@@ -256,23 +282,26 @@ bucket:
 - **`reports/metrics/monthly-<date>.md`** — every calendar month since the earliest report on
   file, i.e. since Waypoint was adopted in this project.
 
-Both cover the same six metrics, computed per bucket:
+Both cover the same metrics, computed per bucket:
 
 | Metric | What it tells you |
 |---|---|
 | **Release velocity** | How many changes shipped to live in that period — is throughput rising, falling, or flat? |
 | **Defect density** | Bugs raised per release in that period — is each release getting cleaner or messier over time? |
-| **Shift-left histogram** | Which pipeline stage caught each defect, in order from `requirement` through `cd` — with an explicit **post-merge delivery-failure rate**, the share labeled `cd`. This is the headline number: it answers "are we catching problems earlier or later?" It's also why CD failures get their own `cd` label distinct from pre-merge `ci` failures — Step 18 catches things before merge, Step 19 only catches things after the change already merged. Note what `cd` does *not* claim: it means the CD workflow itself failed after merge (build/package/auth/upload/deploy), not that a confirmed defect reached a live user — a `cd` failure often means the previous version stayed live and nothing new shipped. `security`/`accessibility` labels are a separate, informational classification layered on top of a stage label, never counted as their own row here — an issue is counted once, under its stage. |
+| **Shift-left histogram** | Which pipeline stage caught each defect, in order from `requirement` through `cd` and `smoke` — with an explicit **post-merge delivery-failure rate**, the share labeled `cd`. This is the headline number: it answers "are we catching problems earlier or later?" It's also why CD failures get their own `cd` label distinct from pre-merge `ci` failures — Step 18 catches things before merge, Step 19 only catches things after the change already merged. Note what `cd` does *not* claim: it means the CD workflow itself failed after merge (build/package/auth/upload/deploy), not that a confirmed defect reached a live user — a `cd` failure often means the previous version stayed live and nothing new shipped. `smoke` is the opposite case and gets its own line: the deploy worked and the smoke test then failed against the live app, so a `smoke` issue is a defect that did reach users. `security`/`accessibility`/`performance` labels are a separate, informational classification layered on top of a stage label, never counted as their own row here — an issue is counted once, under its stage. |
 | **Average requirement delivery time** | Mean hours from requirements kickoff to CD-live, across that period's releases. |
 | **Coverage trend** | Mean combined statement and branch coverage % across that period's releases. Releases measured under different coverage methods are never averaged together — a measurement fix shows as a series break, not as an improvement or regression. |
+| **Mutation score trend** | Mean mutation score on each release's changed code — how well new code is tested, not the codebase as a whole. |
+| **Performance trend** | The last Lighthouse score and bundle size recorded in the period, and the change from the period before. |
 | **Bug-fix churn** | Mean bugs raised per release — the same numerator as defect density, but tracked as its own row so a churn spike is visible even in a period where release count also moved. |
 
 Each report also closes with a plain-language comparison of the most recent bucket against the
 oldest one in that report (velocity, post-merge delivery-failure rate, delivery time — up, down,
 or flat), so you don't have to eyeball 8 rows of numbers to get the headline. Every release also
-carries an outcome, `deployed` or `merged-deployment-failed` (the change merged but Step 19's CD
-watch failed, so it never actually went live) — velocity and delivery-time only count `deployed`
-releases, while defect density, the shift-left histogram, and coverage trend count every merged
+carries an outcome: `deployed`, `deployed-smoke-failed` (it went live, then failed its smoke test
+against the live URL), or `merged-deployment-failed` (the change merged but Step 19's CD watch
+failed, so it never actually went live) — velocity and delivery-time only count releases that went
+live, while defect density, the shift-left histogram, and coverage trend count every merged
 release regardless of outcome, since a defect or a coverage number doesn't stop being real just
 because the deploy itself failed. If fewer than two releases exist yet, both reports say so
 plainly instead of drawing a trend line through one data point.

@@ -4,8 +4,9 @@
 
 A reusable, spec-first, test-first development pipeline for Claude Code — extracted from the
 `throughline` project. Every change runs through requirements → design/review → test-first
-unit/BDD/e2e/Storybook → implementation → bug-fix loops → QA + coverage gate → manual test gate → merge →
-CI/CD → docs → a post-change report, orchestrated by the `/waypoint:ship-feature` skill. Every 10 releases
+unit (isolated, integrated, property-based)/BDD/e2e (across browsers and phone viewports)/Storybook (with
+visual regression) → implementation → bug-fix loops → QA (with mutation testing) + coverage and performance
+gates → manual test gate → merge → CI/CD → post-deploy smoke test → docs → a post-change report, orchestrated by the `/waypoint:ship-feature` skill. Every 10 releases
 (configurable), or on demand via `/waypoint:quality-report`, a rollup report shows release velocity, defect
 density, a shift-left analysis of when defects are caught, and requirement delivery time across
 the whole history.

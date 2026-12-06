@@ -24,8 +24,13 @@
      from what they actually touch — the filesystem, a database, the network or a test server, a
      subprocess. Name any existing file that mixes the kinds, and say where its integrated cases
      move when a change next touches it. If there are no integrated tests yet, say so and name
-     where the first one goes. -->
-
+     where the first one goes. Then property-based testing (STANDARDS.md, "Property-based
+     tests"): the library (e.g. fast-check), an existing file that uses it to follow (or that the
+     first one establishes the pattern), and the number of runs if not the library's default. Then
+     mutation testing (STANDARDS.md, "Mutation testing (changed code)"): the tool (e.g. StrykerJS
+     with its Vitest or Jest runner), the exact command that mutates only a given list of files,
+     where it writes its JSON report, and the time limit if not 15 minutes. If neither tool is
+     installed yet, name the recommended one as the plan the first change that needs it follows. -->
 
 ## bdd-test
 
@@ -43,7 +48,14 @@
      deliberately skipped at the unit layer; scan every meaningfully distinct visible state a real
      user would reach, not just the page at load). If the app is redeployed to a live URL
      post-merge, also note that specs must read their target base URL from config/env rather than
-     hardcoding localhost. -->
+     hardcoding localhost. Then the browser and viewport matrix (STANDARDS.md, "Browser and
+     viewport matrix"): the test-runner projects that make it up (by default Chromium, Firefox and
+     WebKit desktop plus at least one phone viewport), any engine or viewport class the project
+     deliberately doesn't support and why, and the command to run a single project. Then the
+     post-deploy smoke test (STANDARDS.md, "Post-deploy smoke test"): the `@smoke` tag, the
+     `test:smoke` command and the browser it uses, how `cd.yml`'s `smoke` job gets the deployed
+     URL, and any test account or data smoke tests may write to in production. Say plainly which
+     of these the project doesn't have yet. -->
 
 ## storybook-test
 
@@ -51,7 +63,22 @@
      component they cover, not under the test directory) and how they're named, how a story mocks
      the same dependencies as the sibling component unit tests and seeds per-story state, the run
      command for the story test runner, and the Storybook-layer accessibility addon and how it's
-     scoped to the WCAG tags in .waypoint/config.json. -->
+     scoped to the WCAG tags in .waypoint/config.json. Then visual regression (STANDARDS.md,
+     "Visual regression"): the screenshot tool, where baseline images live, the pinned environment
+     baselines are rendered in (e.g. a Playwright Docker image at a fixed version, matching CI),
+     the compare and update commands in that environment, the pixel-difference tolerance, how
+     animations, fonts and time are made deterministic, and where CI uploads diff images. If none
+     of this exists yet, give it as the plan the first change that adds it follows. -->
+
+## performance
+
+<!-- Generator: performance budgets (STANDARDS.md, "Performance budgets"). The pages Lighthouse
+     measures (URL paths relative to the locally served production build; at least the main
+     page), the tool and how `test:perf` runs it (e.g. Lighthouse CI, three runs per page, median),
+     which build output files count toward `performance.bundleKb` (e.g. the gzipped `.js` and `.css`
+     under `dist/assets/`), the figures measured at setup if any, and whether `ci.yml` already has
+     a `performance` job. If none of this exists yet, give the recommended tool as the plan the
+     first change that adds `test:perf` follows. -->
 
 ## coverage
 

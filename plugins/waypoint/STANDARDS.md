@@ -15,14 +15,20 @@ whenever your task depends on one:
   (`project.summary`); its package manager (`packageManager`, plus `packageExec` for running a
   package binary directly); its runtime version (`runtimeVersion`); which optional layers are
   on (`layers.BDD`, `layers.STATIC_SPA_DEPLOY`, `layers.STORYBOOK`); the coverage thresholds
-  (`coverage.statements`, `coverage.branches`); the WCAG tag set (`wcagTags`); and the
-  quality-report cadence (`releaseReportCadence`).
+  (`coverage.statements`, `coverage.branches`); the performance budgets (`performance.score`,
+  `performance.bundleKb` — see "Performance budgets"); the WCAG tag set (`wcagTags`); and the
+  quality-report cadence (`releaseReportCadence`). Its `schemaVersion` is the version of the
+  file's shape, currently `2`. A project whose config has an older `schemaVersion` re-runs
+  `/waypoint:init`, which keeps its values and asks only for the fields that are new.
 - `.waypoint/stack.md` — prose stack facts, one `## <section>` per concern: `test-frameworks`
   (one line naming each layer's framework); `unit-test`, `bdd-test`, `e2e-test` and
   `storybook-test` (each layer's framework, file locations and naming, run command, and the
   accessibility-scanning tool with the exact call pattern to follow; for `unit-test`, also where
-  each of the two unit test kinds lives and how to run one kind alone — see "Unit test kinds");
-  and `coverage` (the
+  each of the two unit test kinds lives and how to run one kind alone — see "Unit test kinds" —
+  plus the property-based testing library and the mutation-testing tool; for `e2e-test`, also the
+  browser and viewport matrix and the post-deploy smoke test; for `storybook-test`, also the
+  visual-regression setup); `performance` (the Lighthouse pages, how bundle size is measured, and
+  the `test:perf` command — see "Performance budgets"); and `coverage` (the
   project's coverage method version, as a `` **Coverage method version:** `vN` `` line, and the
   instrumentation plan — see "Coverage measurement").
 
@@ -111,6 +117,101 @@ Rules for both:
   candidate for `qa-reviewer`'s assertion-effectiveness challenge. A project that starts reporting
   the two kinds' coverage separately is changing its measurement, so it bumps its coverage method
   version and adds an ADR ("Coverage measurement", calibration requirement 7).
+
+### Property-based tests
+
+An example test checks the inputs someone thought of. A property-based test states something
+that must hold for **every** input of a kind, generates hundreds of inputs, and shrinks any
+failure to the smallest counterexample. Isolated unit tests use one, alongside example cases,
+wherever a rule has a wide input space:
+
+- **Round-trips:** `parse(serialize(x))` equals `x`, for storage formats, URLs, encoders.
+- **Invariants:** a sort's output is ordered and is a permutation of its input; a total never
+  goes negative; a normalized value is idempotent (`f(f(x)) = f(x)`).
+- **Validators and parsers:** every value a generator marks valid is accepted, every invalid one
+  rejected with the stated error, and no input throws where the requirement says "reject".
+- **Boundary-heavy rules:** limits, ranges and lengths, where the "Failure modes and
+  boundaries" categories would otherwise need a long list of hand-picked cases.
+
+Rules:
+
+- **Properties come from the requirement.** Each property restates an acceptance criterion or
+  failure condition as a general rule and is tagged with its purpose like any other test. Keep at
+  least one example case per acceptance criterion too: it documents the requirement in concrete
+  terms, and a property alone can be satisfied by a wrong rule that happens to hold.
+- **Generators match the domain.** Constrain them to the inputs the requirement covers (and, for
+  rejection properties, to the invalid ones it names), not "any string".
+- **Failures are reproducible.** The library prints the seed and the shrunk counterexample; a
+  failure report quotes both. Add each counterexample that found a real defect as a permanent
+  example case tagged `[regression #<bug-issue>]`.
+- **Runs stay fast and deterministic in CI.** Use the library's default number of runs unless
+  `.waypoint/stack.md` sets one; never raise it to chase a flaky failure.
+
+`.waypoint/stack.md`'s `unit-test` section names the library (e.g. fast-check for
+JavaScript/TypeScript) and an existing file to follow. A property-based test is an isolated test:
+it exercises a unit's own logic, with no real boundary.
+
+## Browser and viewport matrix
+
+End-to-end tests run in every browser engine and viewport class the project supports, not just
+the one the developer uses. By default that matrix is:
+
+- **Desktop:** Chromium, Firefox and WebKit (Safari's engine).
+- **Mobile:** at least one phone-sized, touch-enabled viewport (e.g. Playwright's
+  `devices['Pixel 7']` and `devices['iPhone 14']`). This is device emulation, not a real
+  device: it catches layout, touch and viewport bugs, not a real phone's performance.
+
+`.waypoint/stack.md`'s `e2e-test` section records the project's matrix as named test-runner
+projects. A project that doesn't support an engine or a viewport class says so there with the
+reason (e.g. "an internal tool, Chromium-only by policy"); otherwise the default applies.
+
+- **`<pm> run test:e2e` runs the whole matrix**, at Step 11 and in CI. While iterating on one
+  test, run a single project (the stack section gives the command), then the whole matrix before
+  reporting.
+- **Viewport-sensitive behavior gets a case on the mobile project.** That covers responsive
+  layout, navigation that collapses into a menu, touch gestures, on-screen keyboards covering
+  inputs, and anything hover-only (which has no equivalent on touch). The design's "Test impact"
+  marks these cases.
+- **A test that genuinely can't apply to a project skips there with a stated reason** (e.g.
+  `test.skip(isMobile, 'hover tooltip: touch devices show it on tap — covered by tap.spec.ts')`).
+  Never skip silently, and never skip only because the test fails there: a failure in one engine
+  is a defect until shown otherwise.
+- **Accessibility scans run in every project.** Layout changes what's visible and focusable, so a
+  scan that passes on desktop can fail on mobile.
+
+<!-- WAYPOINT:OPTIONAL:STORYBOOK -->
+## Visual regression
+
+With the Storybook layer on, every story is also a visual test: `test:storybook` renders it,
+takes a screenshot, and compares it against a committed baseline image. This catches what the
+interaction tests and accessibility scans structurally can't: a layout that collapses, overlaps,
+loses its styles or shifts, with every assertion still passing.
+
+- **Baselines are rendered in one pinned environment**, named in `.waypoint/stack.md`'s
+  `storybook-test` section (e.g. the Playwright Docker image at a fixed version, which is also
+  what CI uses). Fonts, anti-aliasing and scrollbars differ by operating system, so a baseline
+  made on a developer's machine fails everywhere else. The same section gives the command that
+  compares and the command that updates baselines, both in that environment.
+- **Renders are deterministic.** Animations and transitions are off, web fonts are loaded before
+  the screenshot, and dates, random values and network data come from the story's fixed fixtures.
+- **One tolerance, set once.** The pixel-difference threshold is stated in the stack section, not
+  loosened per story. A story that needs a looser one has a reason in its story file.
+- **Viewports follow the component.** Every story is captured at a desktop width; a component
+  whose layout responds to width is also captured at the mobile viewport from "Browser and
+  viewport matrix".
+- **Baseline changes are expected only where the design says so.** The design's Storybook story
+  spec lists which stories change appearance (new stories, and existing ones whose look the change
+  alters) and which must stay pixel-identical. Visual comparisons can't go red before the
+  implementation exists, so `implementer` creates or updates exactly those baselines at Step 8,
+  with the update command. Any other baseline change is a test-expectation change (see
+  "Protecting test expectations").
+- **A person looks at every changed baseline.** `qa-reviewer` views each added or changed
+  baseline image next to the previous one and checks it against the design. The Step 14 manual
+  test gate lists them for the user. A baseline nobody looked at is no evidence at all: it just
+  records whatever the code rendered.
+- **A failure's diff image is kept.** CI uploads the expected, actual and diff images as an
+  artifact, and a bug report links them.
+<!-- WAYPOINT:END -->
 
 ## Combined coverage threshold
 
@@ -296,6 +397,75 @@ Revisions to this section's rules are tracked separately, as the **coverage stan
 it changes, each project decides whether its measurement changes too, and bumps its own version
 only if so.
 
+## Performance budgets
+
+Nothing else in the pipeline notices a change that doubles the bundle or slows the first page
+load. Two budgets from `.waypoint/config.json` catch it:
+
+- **`performance.score`** — the minimum Lighthouse performance score (0–100). Measured on each
+  page `.waypoint/stack.md`'s `performance` section lists, against a production build served
+  locally, using Lighthouse's default mobile emulation and throttling. Each page is run three times
+  and its median score used, because single runs vary by several points. The figure is the
+  lowest median of any listed page.
+- **`performance.bundleKb`** — the maximum total size, in KB gzipped, of the JavaScript and CSS
+  in the production build's output (the files the app ships to the browser, as the `performance`
+  section defines them — e.g. everything under `dist/assets/`). Fonts, images and source maps
+  aren't counted.
+
+`<pm> run test:perf` builds, measures both, and prints exactly these two lines (any other output
+before them is fine), then exits non-zero if either is outside its budget:
+
+```
+PERF_SCORE: <lowest median score>
+BUNDLE_KB: <total gzipped KB, one decimal place>
+```
+
+`ci.yml` has a `performance` job that runs it and reads both budgets from `.waypoint/config.json`
+at run time, the same way the `coverage-merge` job reads its thresholds; it never hard-codes them:
+
+```yaml
+- name: Read performance budgets from .waypoint/config.json
+  run: |
+    echo "PERF_SCORE_THRESHOLD=$(node -p "require('./.waypoint/config.json').performance.score")" >> "$GITHUB_ENV"
+    echo "BUNDLE_KB_BUDGET=$(node -p "require('./.waypoint/config.json').performance.bundleKb")" >> "$GITHUB_ENV"
+```
+
+A budget is a product decision, not a test expectation an agent can adjust. No agent raises a
+budget to make a change pass. A change that needs a bigger one (a deliberate new dependency, a
+heavier feature) says so in its design, and the orchestrator asks the user to approve the new
+value before it's committed. Like coverage, the budgets are a floor: a change that stays within them but
+grows the bundle by more than 10% or drops the score by more than 5 points against `main` is
+worth a sentence in QA's report, but doesn't block.
+
+## Post-deploy smoke test
+
+A green CD run means the deploy job finished, not that the live app works. A configuration,
+environment, caching or CDN problem can pass every pre-merge test and still serve a blank page.
+So after every deployment, a small set of end-to-end tests runs against the live URL.
+
+- **What runs:** e2e specs tagged `@smoke`, via `<pm> run test:smoke`. It reads the target from
+  `BASE_URL` (the same mechanism the e2e layer already uses) and runs in one desktop browser only,
+  so it finishes in a few minutes.
+- **Which flows are smoke tests:** the app loads and its main page renders without console
+  errors, plus the main happy path of every `critical` requirement. The design's "Test impact"
+  says which new or changed e2e cases get the tag. A flow joins the smoke set only if it's safe to
+  run against production: it reads, or writes only to data the test creates and removes itself
+  (or to a dedicated test account named in `.waypoint/stack.md`). It never sends real
+  notifications or payments, and never changes shared data.
+- **Where it runs:** `cd.yml` has a job named `smoke` that `needs` the deploy job and runs
+  `test:smoke` with `BASE_URL` set to the deployed URL. It retries at most once, through the
+  test runner's own retry setting, so one network hiccup doesn't fail a good release. The
+  orchestrator doesn't re-run the job to get a pass.
+- **What a failure means:** the change is **live and broken**. That's different from a CD
+  failure, where the deploy itself failed and the previous version usually stayed live. The run
+  records the outcome as `deployed-smoke-failed`, files a `smoke` issue, and asks the user
+  whether to revert or fix forward. Nothing fixes it automatically: changing production is the
+  user's call.
+
+`test:smoke` and the `smoke` job are part of the package script contract, so the first run that
+finds them missing adds them. Until a deployment has run with the job in place, each run records
+"no post-deploy smoke test" as a significant residual risk.
+
 ## Runtime version
 
 Development and CI both target `.waypoint/config.json`'s `runtimeVersion` (also pinned in
@@ -312,7 +482,8 @@ Step 21a, in addition to being triggerable any time via the `/waypoint:quality-r
 The release count isn't stored anywhere: it's derived from durable records. Each run's post-change
 report (`reports/<YYYY-MM-DD>-<slug>.md`) is that run's record. The **release count** is the number
 of those reports whose metrics block doesn't say `outcome: merged-deployment-failed` (a report
-older than the `outcome` field counts as deployed, the same rule `quality-reporter` uses). Concurrent
+older than the `outcome` field counts as deployed, the same rule `quality-reporter` uses). A
+`deployed-smoke-failed` release counts: it went live, even though its smoke test then failed. Concurrent
 runs each add their own file instead of incrementing a shared value, so neither can lose the
 other's release. Each periodic report records the release count it covers on a `releases-covered:
 <n>` line. A new periodic report is due when `floor(release count / cadence)` exceeds `floor(highest
@@ -434,6 +605,35 @@ with no such assertion is a finding, not a hypothetical. Where it's cheap, prove
 wrong implementation in a throwaway `git worktree`, run the relevant tests, and confirm they fail.
 Don't generate an open-ended list of hypotheticals.
 
+### Mutation testing (changed code)
+
+The challenge above picks a few wrong implementations by hand. Mutation testing tries them
+systematically: a tool makes many small changes ("mutants") to the code, such as flipping a
+condition, changing a boundary, removing a call or replacing a return value, and reruns the tests
+against each. A mutant the tests still pass on has **survived**: no test would notice that
+change.
+
+- **Scope: the change, not the codebase.** Mutate only the source files the diff changes, outside
+  the coverage exclusion list, and only mutants on lines the diff adds or changes. Whole-codebase
+  runs are too slow to run on every change, and their score mostly describes old code.
+- **Run against the unit suite, both kinds.** `.waypoint/stack.md`'s `unit-test` section names
+  the tool (e.g. StrykerJS for JavaScript/TypeScript), the command restricted to a file list, and
+  where it writes its report. `<pm> run test:mutation` with no arguments mutates the whole source
+  root, for a project that wants a periodic full run.
+- **Score:** killed ÷ (killed + survived + no coverage) for mutants on changed lines, with
+  timeouts counted as killed. Report `n/a` when the diff changes no mutable source.
+- **It informs the assertion-effectiveness challenge; it isn't a gate.** `qa-reviewer` classifies
+  every survivor: **equivalent** (the mutant behaves identically, e.g. a change to a log message;
+  give a one-line reason); **caught at another layer** (name the BDD or e2e assertion that would
+  fail, since mutation only runs the unit suite); or **a gap**. A gap in code that implements a
+  `critical` requirement or a `RISK-NN` is a finding, exactly like a wrong implementation the
+  challenge found. Any other gap is listed but doesn't block.
+- **Time-box it.** If the run would take longer than the limit in the stack section (default 15
+  minutes), restrict it to the files behind `critical` requirements and `RISK-NN`s, and say so.
+
+The score on changed code goes into the post-change report and the periodic quality report's
+trend, so a falling score shows up even when every individual run passed.
+
 ### Residual risk and the assurance summary
 
 Coverage is one piece of evidence, not the release decision. A **significant residual risk** is
@@ -452,6 +652,11 @@ unresolved significant risk must stay visible even when every other line is exce
 | Branch coverage | <combined branch %> |
 | Requirements mapped to verification | <verified>/<total non-withdrawn> |
 | Critical requirements without effective assertions | <count> |
+| Mutation score (changed code) | <score %, survivors by class: gap / caught at another layer / equivalent; or n/a> |
+| Performance | <PERF_SCORE> (budget ≥ `performance.score`) / <BUNDLE_KB> KB (budget ≤ `performance.bundleKb`) |
+| Browser and viewport matrix | <projects run, e.g. chromium, firefox, webkit, mobile-chrome, mobile-safari; any skipped with reason> |
+<!-- WAYPOINT:OPTIONAL:STORYBOOK -->| Visual baselines added / changed | <added> / <changed>, every one reviewed: yes/no |
+<!-- WAYPOINT:END -->| Post-deploy smoke test | <passed / failed / no smoke job; "pending" before deployment> |
 | Risks (`RISK-NN`) tested / accepted | <tested> / <accepted> |
 | Unresolved significant risks | <count> (listed below the table) |
 | Clarifications (material / non-material) | <material> / <non-material> |
@@ -476,6 +681,14 @@ approved requirement or tests the wrong thing, and only with:
   "Protecting test expectations" convention). A rejected change is reverted and the defect goes
   back to the implementation.
 
+<!-- WAYPOINT:OPTIONAL:STORYBOOK -->
+Adding or updating a visual baseline image is changing an expected value too. It's a
+test-expectation change unless it's one of the baselines the design's Storybook story spec says
+will change, made by `implementer` at Step 8 (see "Visual regression").
+A `bug-fixer` that makes a visual comparison pass by updating its baseline goes through the same
+independent review as any other loosened assertion.
+
+<!-- WAYPOINT:END -->
 Purely mechanical test edits that keep every assertion identical (a renamed import, an updated
 selector for an element that still has the same role and name) aren't expectation changes, but are
 still listed in `TEST_CHANGES:` so the reviewer can confirm that.
