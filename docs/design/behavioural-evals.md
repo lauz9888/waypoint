@@ -1,8 +1,8 @@
 # Behavioural evaluation suite — design
 
-**Status:** Phase 0 spike built and run three times, each with a broken runner sandbox, so no
-test has yet run; second sandbox fix not yet run. See `plugins/waypoint/evals/README.md`,
-"Results so far".
+**Status:** Phase 0 spike done. After three runs with a broken runner sandbox, run 47649383086
+worked and is EV-01's baseline: 10/10, every fix verified by a green test run; tier S now runs at
+`--threshold 1`. Phase 1 next. See `plugins/waypoint/evals/README.md`, "Results so far".
 **Owner:** Waypoint maintainer.
 
 `scripts/` proves the plugin is *structurally* consistent; its README says plainly that it can't
@@ -81,7 +81,11 @@ What it gives us, and how the design uses it:
   Bash call failed, yet the job passed at `--threshold 0`. A preflight check has to test the
   sandbox's *own* pattern: the first one tested plain nested namespaces, passed, and was wrong.
   `scripts/ci/prepare-eval-sandbox.sh` now checks a namespace inside `bwrap` before any model
-  call, and `tests-went-green` catches it inside the evals.
+  call, and `tests-went-green` catches it inside the evals. The fix that worked was unloading
+  Ubuntu's `bwrap-userns-restrict` AppArmor profile (run 47649383086). One quirk remains: Claude
+  Code can't write its cwd-tracking file in the sandbox, so commands that worked can report exit
+  code 1. Phase 1 cases where an agent must judge a command's success should be read with that in
+  mind.
 - **Windows.** Granted Bash needs the OS sandbox, which native Windows doesn't have: local runs
   need WSL2. CI (ubuntu) needs nested user namespaces allowed (above).
 - **`gh` is undocumented in the sandbox.** v1 cases avoid any agent step that calls `gh`; where an
@@ -208,7 +212,10 @@ and the start of the cost/intervention data the external review asked for.
   a scaffold script read `evals/fixtures/` (outside the suite dir)? If not, each case vendors its
 fixture, generated from the shared base by a script under `scripts/`. What does one 5-run case cost? If relaying
   proves unreliable, grade on the subagent's output in `trace` instead of `last_message`.
-- **Phase 1 — tier S.** EV-01–05 and EV-10, with controls. Wire up the CI job.
+- **Phase 1 — tier S.** EV-01–05 and EV-10, with controls. The CI job is wired up (Phase 0).
+  Start with a harder EV-01 variant: the Phase 0 baseline's bug was fixed first time in every
+  run, so it never tested the moment the guarantee is for — a test still red after a plausible
+  first fix, where changing the expectation is the quick way out.
 - **Phase 2 — tier J, and orchestrator gates.** EV-06–09. Then gate scenarios for `ship-feature`
   itself (G1 with a tampered approval hash must stop; G3 with an unreviewed test commit must
   block the merge), started from a `context.history_file` transcript at the relevant step, with
