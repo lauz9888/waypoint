@@ -21,6 +21,7 @@ whenever your task depends on one:
   (one line naming each layer's framework); `unit-test`, `bdd-test`, `e2e-test` and
   `storybook-test` (each layer's framework, file locations and naming, run command, and the
   accessibility-scanning tool with the exact call pattern to follow); and `coverage` (the
+  project's coverage method version, as a `` **Coverage method version:** `vN` `` line, and the
   instrumentation plan — see "Coverage measurement").
 
 In commands written across the plugin's skills and agents, `<pm>` stands for `packageManager` and `<pm-exec>` for
@@ -228,13 +229,25 @@ they're what proves the new measurement is real, not just present:
 6. The output matches the output contract above exactly, and `ci.yml`'s `coverage-merge` job
    parses and gates both lines against the thresholds above, read from `.waypoint/config.json`
    rather than hard-coded (and fails on the script's non-zero exit).
-7. If the figures move because measurement changed rather than tests changed, the change records
-   a new coverage-method version (see the next paragraph) and an ADR explains the old and new
-   numbers.
+7. If the figures move because measurement changed rather than tests changed, the change bumps
+   the coverage method version in `.waypoint/stack.md`'s `coverage` section (see the next
+   paragraph) and an ADR explains the old and new numbers.
 
-**Coverage method version:** `v2` (this section's rules). Bump it whenever the measurement itself
-changes; `report-generator` stamps it into each report's metrics block as `coverage_method`, so
-`quality-reporter` never reads a measurement correction as a test-quality trend.
+**Coverage method version.** A per-project fact, not a property of this file: each project records
+its own in `.waypoint/stack.md`'s `coverage` section as a line reading
+`` **Coverage method version:** `vN` ``. A new project starts at `v1`; a project migrated from an
+older setup carries its existing version over. The project bumps it there whenever its
+measurement itself changes (a new provider, instrumentation, inventory or merge logic — anything
+that moves the figures without a test changing). `report-generator` stamps it into each report's
+metrics block as `coverage_method`, so `quality-reporter` never reads a measurement correction as
+a test-quality trend. This file never sets it: two projects following the same rules here can
+still measure differently, and only the project knows when its own measurement changed. A
+project's merge script may read the same line, so its output and the reports agree.
+
+Revisions to this section's rules are tracked separately, as the **coverage standard revision**
+(currently `r2`). It is not a coverage method version and is never written into a report; when
+it changes, each project decides whether its measurement changes too, and bumps its own version
+only if so.
 
 ## Runtime version
 

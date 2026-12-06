@@ -49,8 +49,11 @@ from `.waypoint/config.json`" — and never repeat its value.
 The project's stack facts — prose no single value can capture. One `## <section>` per concern:
 `test-frameworks` (one line naming each layer's framework); `unit-test`, `bdd-test`, `e2e-test` and
 `storybook-test` (framework, file locations and naming, run command, and the accessibility-scanning
-tool with the exact call pattern to follow); and `coverage` (the per-layer coverage
-instrumentation plan: provider, primary/secondary role, output path, shared exclusions). Agents look
+tool with the exact call pattern to follow); and `coverage` (the project's coverage method
+version, as a `` **Coverage method version:** `vN` `` line, then the per-layer coverage
+instrumentation plan: provider, primary/secondary role, output path, shared exclusions). The
+coverage method version is per project, never set by the plugin: each project bumps its own when
+its measurement changes. Agents look
 sections up by heading, so the headings are fixed; a disabled layer's section is left out.
 `/waypoint:init` writes it from `plugins/waypoint/templates/stack.md`'s generator comments, in the
 voice and level of detail of `templates/stack.example.md` — a copy of

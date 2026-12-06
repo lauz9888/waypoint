@@ -59,6 +59,8 @@ function validateConfig(config) {
   return errors;
 }
 
+const COVERAGE_METHOD_LINE = /^\*\*Coverage method version:\*\* `v[1-9]\d*`\s*$/m;
+
 /** Every `## <name>` section in stack.md, as name -> body text (trimmed). */
 function parseStackSections(text) {
   const sections = new Map();
@@ -92,6 +94,11 @@ function validateStack(text, layers, { template = false } = {}) {
     if (!(name in STACK_SECTIONS)) errors.push(`"## ${name}" isn't a known section (known: ${Object.keys(STACK_SECTIONS).join(', ')})`);
   }
   if (!template) {
+    // The project's own coverage method version (STANDARDS.md "Coverage method version");
+    // report-generator and the project's merge script read this exact line.
+    if (sections.has('coverage') && !COVERAGE_METHOD_LINE.test(sections.get('coverage'))) {
+      errors.push('"## coverage" section has no "**Coverage method version:** `vN`" line');
+    }
     if (text.includes('<!-- Generator')) errors.push('leftover "<!-- Generator" comment');
     if (text.includes('{{')) errors.push('leftover "{{" placeholder syntax');
   }

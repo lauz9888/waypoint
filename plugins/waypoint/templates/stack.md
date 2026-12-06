@@ -47,8 +47,16 @@
 
 ## coverage
 
-<!-- Generator: the coverage instrumentation plan the Waypoint plugin's STANDARDS.md "Coverage measurement"
-     section relies on. Write one bullet per enabled layer naming (a) the coverage provider and how
+<!-- Generator: start the section with the project's coverage method version, on its own line,
+     exactly in this form (agents and the project's merge script read it):
+     **Coverage method version:** `v1`
+     A new project starts at `v1`. A project migrated from an older setup carries its existing
+     version over rather than resetting it: the "Coverage method version" line of an older
+     copied-in STANDARDS.md if there is one, otherwise the latest `coverage_method` in
+     reports/*.md (so the quality trend shows no false method change), otherwise `v1`.
+     The project bumps it here whenever its measurement changes (STANDARDS.md's "Coverage method
+     version"). Then write the coverage instrumentation plan the Waypoint plugin's STANDARDS.md
+     "Coverage measurement" section relies on: one bullet per enabled layer naming (a) the coverage provider and how
      it's switched on (e.g. "`@vitest/coverage-v8` via `vitest run --coverage`", "nyc around
      cucumber-js", "a `COVERAGE=true` build instrumented with `vite-plugin-istanbul`, counters read
      from `window.__coverage__`"), (b) the output path `coverage/<layer>/coverage-final.json`, (c)

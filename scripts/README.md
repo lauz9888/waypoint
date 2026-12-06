@@ -33,7 +33,8 @@ frontmatter agrees with `SKILL.md` about which step spawns it.
 For `.waypoint/` (`lib/waypoint-config.js`): the plugin's `templates/config.json` and
 `examples/throughline/.waypoint/config.json` have every field with a valid value;
 `templates/stack.md` has every section; throughline's `stack.md` has a non-empty section for exactly
-the concerns its layers need, no unknown sections, and no leftover generator comments; and the
+the concerns its layers need, no unknown sections, no leftover generator comments, and a
+`` **Coverage method version:** `vN` `` line in its `coverage` section; and the
 plugin's `templates/stack.example.md` is identical to it. Finally, `examples/throughline/.claude`
 holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
 

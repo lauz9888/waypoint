@@ -33,8 +33,9 @@ not.
    `.claude/skills/ship-feature/SKILL.md`, `.claude/skills/quality-report/SKILL.md`,
    `.claude/skills/waypoint-init/`, and `.claude/agents/<name>.md` for any of the twelve agent names
    in `${CLAUDE_PLUGIN_ROOT}/agents/`. If you find them, they're the best source of this project's
-   existing answers: older copies hold the project name, thresholds, WCAG tags, cadence and runtime
-   version inline (in `STANDARDS.md`), and each test-author agent's "Stack facts" section holds the
+   existing answers: older copies hold the project name, thresholds, WCAG tags, cadence, runtime
+   version and coverage method version (its `**Coverage method version:**` line) inline (in
+   `STANDARDS.md`), and each test-author agent's "Stack facts" section holds the
    stack prose `stack.md` needs — read them in Step 2 and carry their content over rather than
    re-deriving it. Remember the file list for Step 4. Where an old copy disagrees with the repo
    itself — a runtime version that doesn't match `engines`, `.nvmrc` or the CI workflow's
@@ -71,7 +72,11 @@ Read what already tells you the stack, rather than asking for everything:
    already exists; and whether `.github/workflows/ci.yml`'s `coverage-merge` job hard-codes its
    thresholds (`COVERAGE_THRESHOLD`, `BRANCH_COVERAGE_THRESHOLD`, or a literal percentage) instead
    of reading them from `.waypoint/config.json` — the "Combined coverage threshold" section of
-   `STANDARDS.md` says why that's a trap. Note any known trap you find — V8/`page.coverage` coverage converted over a
+   `STANDARDS.md` says why that's a trap. Also find the project's current **coverage method
+   version**: on a re-run, the line already in `.waypoint/stack.md`; else the older copied-in
+   `STANDARDS.md`'s line from Step 1.2 if there is one; otherwise
+   the latest `coverage_method` in `reports/*.md`'s metrics blocks, otherwise `v1` for a project
+   with no history. Note any known trap you find — V8/`page.coverage` coverage converted over a
    minified production bundle, providers of different kinds whose maps are merged raw with
    `CoverageMap.merge`, instrumentation that would also apply to the normal production build — so
    Step 3 can raise it.
@@ -162,7 +167,9 @@ wrong values here reach every agent that reads `.waypoint/`.
    test code keeps the WCAG tags — one shared module, or a constant declared in each file — by
    what the repo actually does (see `STANDARDS.md`'s "WCAG conformance scope"); if no test scans
    yet, say to keep them in one shared place. Write the `coverage` section from the
-   instrumentation plan and exclusions confirmed in Step 3.3. Then delete the generator comments.
+   instrumentation plan and exclusions confirmed in Step 3.3, starting it with the
+   `` **Coverage method version:** `vN` `` line, `vN` being the version Step 2.7 found (`v1` for a
+   new project) — carried over, never reset, on a migration. Then delete the generator comments.
 3. **`docs/adr/README.md`**: copy `${CLAUDE_PLUGIN_ROOT}/templates/adr-README.md` there verbatim,
    unless the project already has one (then leave it alone).
 4. **`.gitignore`**: if the target project has one, ensure `.workflow/` is present (append if
@@ -192,7 +199,9 @@ Before reporting success:
    values (percentages 0–100, a positive integer cadence, a non-empty `wcagTags` array), and that
    `.waypoint/stack.md` has a filled-in section for `test-frameworks`, `unit-test`, `e2e-test` and
    `coverage`, plus `bdd-test`/`storybook-test` exactly when those layers are on, with no
-   `<!-- Generator` comment left in it.
+   `<!-- Generator` comment left in it. Its `coverage` section must contain a line of exactly the
+   form `` **Coverage method version:** `vN` `` (`N` a positive integer); a missing or malformed
+   line is a validation failure — `report-generator` would otherwise stamp every report `v1`.
 2. **Coverage baseline**, only if `test:coverage:merge` already exists. It runs every enabled
    layer's suite, so it needs the project's dependencies installed and whatever the layers need at
    run time — e2e and Storybook browsers (e.g. Playwright's Chromium), a database. If they aren't
@@ -216,7 +225,8 @@ Fix anything wrong in the files you wrote before finishing.
 ## Step 6 — Report
 
 Tell the user what was written (file list), which optional layers are on/off and why, the confirmed
-`releaseReportCadence`, the confirmed coverage thresholds and instrumentation plan, the Step 5.2
+`releaseReportCadence`, the confirmed coverage thresholds and instrumentation plan, the coverage
+method version written and where it came from (carried over, or `v1` for a new project), the Step 5.2
 coverage baseline (or that it wasn't run, and why), whether an older copied-in pipeline was removed
 or kept — with every place an old copy disagreed with the repo (Step 1.2) and every dangling
 reference Step 4.6 found, recommending a follow-up commit that repoints them — and that
