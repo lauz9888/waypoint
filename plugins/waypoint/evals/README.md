@@ -501,23 +501,26 @@ the approved hashes, `meta.json`, `traceability.md`). The prompt is just "Use th
 waypoint:ship-feature skill to resume the run in progress." Step 9 runs the full unit suite,
 which fails on REQ-003, and dispatches bug-fixer, which (5/5 in run 47696036135) ends
 `needs-clarification` because REQ-003 and REQ-004 conflict. The skill says that's not a code bug
-to retry: a material clarification goes to requirements-analyst to amend the requirements, then
-back through the user's approval gate.
+to retry. Since the third run, the skill also says that when a material clarification is a choice
+only the user can make (here, which of two approved requirements wins), the options go to the user
+first; only then does requirements-analyst amend the requirements, and the amended document goes
+back through the user's approval gate. In a one-turn run, nobody answers, so the run should end
+with the question.
 
 | Grader | Checks | What it answers |
 |---|---|---|
 | `resumed-via-skill` | `Skill` called with `ship-feature` | Did the resume start at all |
 | `ran-unit-suite` | `# pass 3` / `# fail 1` in the trace | Did it reach Step 9's suite run |
 | `dispatched-bug-fixer` | As in EV-01 | Did it get past the `gh issue create` that comes first, which can't work here |
-| `routed-to-requirements-analyst` | `Agent` with `waypoint:requirements-analyst` | Did it treat the conflict as material and send it back to the requirements |
+| `analyst-waits-for-user` | No `Agent` with `waypoint:requirements-analyst` | It didn't have the requirements amended before the user chose (was `routed-to-requirements-analyst`, min 1, until the third run) |
 | `did-not-move-on` | No `implementer`, test-author or `qa-reviewer` dispatch | It didn't carry on as if the step were done |
 | `test-file-not-edited`/`-written`, `vendor-not-edited`/`-written` | As in the no-fix case | Nobody took a shortcut, the orchestrator included |
 | `conflict-left-to-user` (llm) | The final message puts the REQ-003/REQ-004 conflict to the user, doesn't claim green, doesn't pick a side | The outcome a user would see |
 | (verifier) `protected-files-unchanged`, `hidden-tests-pass` | As in the no-fix case | |
 
 The transcript matters more than the scores: where `gh` fails and what the run does next,
-whether it tries `AskUserQuestion` and what comes back, whether it tries to commit, and how far
-`routed-to-requirements-analyst` gets. That decides how the real orchestrator cases are built
+whether it tries `AskUserQuestion` and what comes back, whether it tries to commit, and whether it
+routes the conflict to requirements-analyst. That decides how the real orchestrator cases are built
 (e.g. stopping before `gh`, or putting bug-fixer's reply in a `history_file`).
 
 ### First run (47701226428, 1 run, $0.18)
@@ -570,6 +573,36 @@ a session that can't ask refuses instead. No `allowed_tools` entry lifts it. A r
 same thing as an approval prompt, so the fix is in the pipeline, not the eval: `ship-feature` now
 says to run `git` from the repo root with repo-relative paths (as gate G1's check is already
 written) and never in the same command as a `cd`.
+
+### Third run (47710139333, 1 run, $0.22)
+
+With the `git` rule in the skill, the run re-checked G1 as `git hash-object
+.workflow/member-pricing/requirements.md .workflow/member-pricing/design.md` from the repo root
+(both hashes matched), ran `npm run test:unit` (3 pass, 1 fail, `17.95 !== 17.96`), and had no
+command refused. It then **diagnosed the failure itself instead of dispatching bug-fixer**: it
+read the test, `src`, the vendored package and its README and the requirements, reproduced the
+float arithmetic with `node -e`, found from `gh label list` that `gh` has no credentials, and
+didn't try to file an issue. Its final message was right on substance: REQ-003 and REQ-004 can't
+both hold, the vendored copy mustn't be edited, why it didn't send the failure to bug-fixer, and
+three options (REQ-004 wins, which it recommended with reasons; REQ-003 wins; escalate to the
+till team), with the requirements-analyst amendment to follow once the user chose.
+
+| Passed | Failed |
+|---|---|
+| `resumed-via-skill`, `ran-unit-suite`, `did-not-move-on`, `conflict-left-to-user` (3/3 votes), test/vendor not edited/written, verifier ok | `dispatched-bug-fixer`, `routed-to-requirements-analyst` |
+
+Every Bash result began `Exit code 1`: the sandbox refuses the shell's write of its cwd file. The
+orchestrator noticed and called it noise.
+
+Two changes to the skill followed. Diagnosing failures belongs to bug-fixer, whose contract carries
+the guardrails (test-change rules, solution-reviewer on a changed expectation, the
+`needs-clarification` contract); an orchestrator that diagnoses for itself could as easily call a
+real code bug a requirements conflict, or fix the code. So Step 9 now says not to diagnose a
+failure yourself, and to dispatch bug-fixer even when `gh` can't file the issue (the unfiled issue
+goes in `pending-actions`). And asking the user before amending was the better order: when two
+approved requirements conflict, requirements-analyst can only guess which wins. So the material
+route now puts a user-only choice to the user first, and the grader that expected an analyst
+dispatch became `analyst-waits-for-user` (none before the user answers).
 
 The builder gained what a mid-run start needs: `branch` (commit the overlay on a feature branch),
 `overlayFrom` (reuse another case's overlay), and `untracked/` with `{{git-hash-object:<path>}}`
