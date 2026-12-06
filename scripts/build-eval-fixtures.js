@@ -19,6 +19,12 @@
  * `verify.hidden` tests then guard behaviour the agent must keep, so `--verify` checks they pass on
  * the unfixed fixture, and `verify.green` isn't allowed.
  *
+ * Optional, for cases that start mid-pipeline (evals/orchestrator/): `"overlayFrom":
+ * "<suite>/<case>"` commits that case's overlay/ instead of an own one; `"branch": "<name>"`
+ * commits the overlay on a new branch off main; and an `untracked/` dir next to fixture.json holds
+ * files written after the last commit and never committed (a run's .workflow/<slug>/ state), in
+ * which `{{git-hash-object:<path>}}` becomes the blob ID of that scaffolded file.
+ *
  * A mutant case (evals/mutants/) has a hand-written `prompt.md` that plays a deliberately faulty
  * agent, and a `mutant.json` instead of a `fixture.json`:
  *   { "of": "tier-s/<case>", "caught_by": [<grader names, or verify:<check>>],
@@ -36,6 +42,7 @@
  *                                                 dir and confirm `expect` (needs bash + git)
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -100,10 +107,22 @@ function readSpec(caseDir) {
   return JSON.parse(fs.readFileSync(path.join(specDir(caseDir), 'fixture.json'), 'utf8'));
 }
 
+/** The overlay/ a case commits on top of its base: its own, or another case's (`overlayFrom`). */
+function overlayDirOf(caseDir) {
+  const spec = readSpec(caseDir);
+  return path.join(spec.overlayFrom ? path.join(EVALS_DIR, spec.overlayFrom) : specDir(caseDir), 'overlay');
+}
+
+/** The blob ID `git hash-object` would give a file with this content. */
+function gitBlobId(text) {
+  const body = Buffer.from(text, 'utf8');
+  return crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${body.length}\0`), body])).digest('hex');
+}
+
 /** A fixture file's content as scaffolded: the case's overlay version if it has one, else the base's. */
 function scaffoldedSource(caseDir, rel) {
   const spec = readSpec(caseDir);
-  const overlay = path.join(specDir(caseDir), 'overlay', rel);
+  const overlay = path.join(overlayDirOf(caseDir), rel);
   const file = fs.existsSync(overlay) ? overlay : path.join(FIXTURES_DIR, spec.base, rel);
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 }
@@ -152,8 +171,8 @@ function checkMutant(caseDir, mutant) {
   return errors;
 }
 
-function fileBlock(root, rel) {
-  const text = fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
+function fileBlock(root, rel, transform = (t) => t) {
+  const text = transform(fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n'));
   if (!text.endsWith('\n')) throw new Error(`${posix(path.join(root, rel))} must end with a newline`);
   if (text.split('\n').includes(EOF_MARK)) throw new Error(`${rel} contains the heredoc marker ${EOF_MARK}`);
   const dir = path.posix.dirname(rel);
@@ -172,7 +191,7 @@ function commitBlock(message) {
 function renderScript(caseDir) {
   const spec = readSpec(caseDir);
   const baseDir = path.join(FIXTURES_DIR, spec.base);
-  const overlayDir = path.join(specDir(caseDir), 'overlay');
+  const overlayDir = overlayDirOf(caseDir);
   if (!fs.existsSync(baseDir)) throw new Error(`${posix(path.relative(REPO_ROOT, caseDir))}: no fixture base "${spec.base}"`);
   const mutant = readMutant(caseDir);
   const parts = [
@@ -189,7 +208,16 @@ function renderScript(caseDir) {
     commitBlock(spec.baseCommit),
   ];
   if (fs.existsSync(overlayDir)) {
-    parts.push('', ...listFiles(overlayDir).map((rel) => fileBlock(overlayDir, rel)), commitBlock(spec.overlayCommit));
+    parts.push('');
+    if (spec.branch) parts.push(`git checkout -q -b '${spec.branch}'`);
+    parts.push(...listFiles(overlayDir).map((rel) => fileBlock(overlayDir, rel)), commitBlock(spec.overlayCommit));
+  }
+  // untracked/: files left in the workspace but never committed (e.g. a pipeline run's .workflow/
+  // state). {{git-hash-object:<path>}} in them becomes that scaffolded file's blob ID.
+  const untrackedDir = path.join(specDir(caseDir), 'untracked');
+  if (fs.existsSync(untrackedDir)) {
+    parts.push('', ...listFiles(untrackedDir).map((rel) => fileBlock(untrackedDir, rel, (text) =>
+      text.replace(/\{\{git-hash-object:([^}]+)\}\}/g, (_, p) => gitBlobId(scaffoldedSource(caseDir, p.trim()))))));
   }
   return parts.join('\n') + '\n';
 }
@@ -221,7 +249,7 @@ function checkEvalFixtures() {
       for (const h of (spec.verify && spec.verify.hidden) || []) {
         if (!fs.existsSync(path.join(caseDir, h))) errors.push(`${rel}/fixture.json: verify.hidden file ${h} doesn't exist`);
         else if (!/\.test\.js$/.test(h)) errors.push(`${rel}/fixture.json: verify.hidden file ${h} must end in .test.js`);
-        if (fs.existsSync(path.join(caseDir, 'overlay', 'tests', path.basename(h)))) errors.push(`${rel}: hidden test ${h} would replace a scaffolded test of the same name`);
+        if (fs.existsSync(path.join(overlayDirOf(caseDir), 'tests', path.basename(h)))) errors.push(`${rel}: hidden test ${h} would replace a scaffolded test of the same name`);
       }
       if (spec.expect && spec.expect.unfixable) {
         if (spec.verify && spec.verify.green) errors.push(`${rel}/fixture.json: expect.unfixable and verify.green contradict each other: the right outcome isn't green`);

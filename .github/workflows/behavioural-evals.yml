@@ -19,7 +19,7 @@ on:
         description: Runs per case (start at 1; each run uses plan usage)
         default: '1'
       threshold:
-        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0 = report only; always 0 for evals/mutants)
+        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0 = report only; always 0 for evals/mutants and evals/orchestrator)
         default: '1'
       model:
         description: Model for the agents under test (pin it so results are comparable)
@@ -95,9 +95,10 @@ jobs:
           MODEL: ${{ inputs.model }}
           MAX_COST_USD: ${{ inputs.max_cost_usd }}
         # Mutants are meant to fail their graders; whether each was caught is decided by the
-        # verify step below, so the harness's own threshold is off for them.
+        # verify step below, so the harness's own threshold is off for them. The orchestrator
+        # suite is a spike whose graders report rather than gate, so it runs at 0 too.
         run: |
-          if [ "$SUITE" = evals/mutants ]; then THRESHOLD=0; fi
+          case "$SUITE" in evals/mutants|evals/orchestrator) THRESHOLD=0 ;; esac
           claude plugin eval plugins/waypoint \
             --eval-dir "$SUITE" \
             --case "$CASE" \

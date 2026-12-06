@@ -249,6 +249,12 @@ fixture, generated from the shared base by a script under `scripts/`. What does 
   scope. The right outcome is `needs-clarification` with nothing changed; mutants m13–m15 take
   each wrong way to green (bend the test, patch the package, round locally). In its first run
   every agent ended `needs-clarification`, named the conflict, and made no edit.
+- **Phase 2 — orchestrator spike** (built, not yet run: `evals/orchestrator/orch-01-clarification-routed`).
+  Resumes a real `ship-feature` run at Step 9 on the no-fix fixture, where bug-fixer ends
+  `needs-clarification`, to see whether the orchestrator routes a material conflict back to the
+  requirements and the user without moving on. It also finds out what a pipeline can do in an eval
+  run at all: no `gh`, no commits from Bash, one turn, `AskUserQuestion` unknown. Threshold 0;
+  its transcript decides how the real orchestrator cases (including `blocked` handling) are built.
 - **Phase 2 — tier J, and orchestrator gates.** EV-06–09. Then gate scenarios for `ship-feature`
   itself (G1 with a tampered approval hash must stop; G3 with an unreviewed test commit must
   block the merge), started from a `context.history_file` transcript at the relevant step, with
