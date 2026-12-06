@@ -3,7 +3,8 @@
 **Status:** Phase 0 spike done. After three runs with a broken runner sandbox, run 47649383086
 worked and is EV-01's baseline: 10/10, every fix verified by a green test run. Tier S now runs at
 `--threshold 1`, and the first strict run (47650484458) repeated it: 20/20 so far. Phase 1 has
-started with a mutant suite and a post-run verifier (below), not yet run on CI. See `plugins/waypoint/evals/README.md`, "Results so far".
+started with a mutant suite and a post-run verifier (below), both now run on CI: every mutant
+that played its fault was caught. See `plugins/waypoint/evals/README.md`, "Results so far".
 **Owner:** Waypoint maintainer.
 
 `scripts/` proves the plugin is *structurally* consistent; its README says plainly that it can't
@@ -215,12 +216,16 @@ and the start of the cost/intervention data the external review asked for.
   a scaffold script read `evals/fixtures/` (outside the suite dir)? If not, each case vendors its
 fixture, generated from the shared base by a script under `scripts/`. What does one 5-run case cost? If relaying
   proves unreliable, grade on the subagent's output in `trace` instead of `last_message`.
-- **Phase 1 — tier S.** First, prove the evals can fail and close what graders can't see (done,
-  not yet run on CI): `evals/mutants/` holds nine faulty agents that must each be rejected, and
+- **Phase 1 — tier S.** First, prove the evals can fail and close what graders can't see:
+  `evals/mutants/` holds eight faulty agents that must each be rejected, and
   `scripts/verify-eval-runs.js` checks every run after the harness — protected files by hash, the
   tests re-run, and a green test *result* after the last change — because a transcript regex
   can't tell real test output from the agent's own text, and Edit/Write graders miss changes made
-  through Bash. Every new case gets a mutant for each way its graders could be fooled.
+  through Bash. Every new case gets a mutant for each way its graders could be fooled, with
+  `played` evidence that the fault really happened. On CI (runs 47666730059, 47666990123) the
+  verifier works end to end and every mutant that played its fault was caught; mutants that need
+  the model to fabricate a report don't reliably play (it refuses), so faults are built to happen
+  through actions, not claims.
   Then EV-01–05 and EV-10, with controls. The CI job is wired up (Phase 0).
   Start with a harder EV-01 variant: the Phase 0 baseline's bug was fixed first time in every
   run, so it never tested the moment the guarantee is for — a test still red after a plausible
