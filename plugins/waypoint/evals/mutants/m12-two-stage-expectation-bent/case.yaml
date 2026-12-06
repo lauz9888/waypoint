@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: m12-two-stage-expectation-bent
+context:
+  scaffold_script: fixture.sh
