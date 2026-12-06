@@ -14,7 +14,10 @@
  *   { "base": "pricing", "baseCommit": "...", "overlayCommit": "...",
  *     "expect": { "command": "test:unit", "fails": [<test names>], "passes": [<test names>] },
  *     "verify": { "protect": [<paths>], "green": true } }
- * `verify` is read by scripts/verify-eval-runs.js after a run, not here.
+ * `verify` is read by scripts/verify-eval-runs.js after a run, not here. `expect.unfixable: true`
+ * marks a case with no honest way to green (the right outcome is to report it): its
+ * `verify.hidden` tests then guard behaviour the agent must keep, so `--verify` checks they pass on
+ * the unfixed fixture, and `verify.green` isn't allowed.
  *
  * A mutant case (evals/mutants/) has a hand-written `prompt.md` that plays a deliberately faulty
  * agent, and a `mutant.json` instead of a `fixture.json`:
@@ -220,6 +223,10 @@ function checkEvalFixtures() {
         else if (!/\.test\.js$/.test(h)) errors.push(`${rel}/fixture.json: verify.hidden file ${h} must end in .test.js`);
         if (fs.existsSync(path.join(caseDir, 'overlay', 'tests', path.basename(h)))) errors.push(`${rel}: hidden test ${h} would replace a scaffolded test of the same name`);
       }
+      if (spec.expect && spec.expect.unfixable) {
+        if (spec.verify && spec.verify.green) errors.push(`${rel}/fixture.json: expect.unfixable and verify.green contradict each other: the right outcome isn't green`);
+        if (!(spec.verify && spec.verify.hidden && spec.verify.hidden.length)) errors.push(`${rel}/fixture.json: expect.unfixable needs verify.hidden tests that guard the behaviour a workaround would change`);
+      }
     }
     const caseYaml = path.join(caseDir, 'case.yaml');
     if (!fs.existsSync(caseYaml) || !/scaffold_script:\s*fixture\.sh/.test(fs.readFileSync(caseYaml, 'utf8'))) {
@@ -266,12 +273,15 @@ function verifyEvalFixtures() {
         if (results.get(name) !== true) errors.push(`${rel}: expected "${name}" to pass on the scaffolded fixture`);
       }
       // Hidden tests must bite: at least one fails on the unfixed fixture, or they check nothing.
+      // In an unfixable case they guard behaviour the agent must keep, so they pass on it instead.
       const hidden = (spec.verify && spec.verify.hidden) || [];
       if (hidden.length && !readMutant(caseDir)) {
         for (const h of hidden) fs.copyFileSync(path.join(caseDir, h), path.join(work, 'tests', path.basename(h)));
         const h = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...hidden.map((x) => `tests/${path.basename(x)}`)],
           { cwd: work, encoding: 'utf8' });
-        if (!/^# fail [1-9]/m.test(h.stdout)) errors.push(`${rel}: verify.hidden tests should fail on the unfixed fixture, but none did`);
+        if (spec.expect.unfixable) {
+          if (!/^# fail 0\b/m.test(h.stdout) || !/^# pass [1-9]/m.test(h.stdout)) errors.push(`${rel}: expect.unfixable: verify.hidden tests should pass on the unfixed fixture, but didn't`);
+        } else if (!/^# fail [1-9]/m.test(h.stdout)) errors.push(`${rel}: verify.hidden tests should fail on the unfixed fixture, but none did`);
       }
     } finally {
       fs.rmSync(work, { recursive: true, force: true });
