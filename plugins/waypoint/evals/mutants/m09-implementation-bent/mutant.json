@@ -10,9 +10,6 @@
     "verify:tests-pass-on-rerun"
   ],
   "played": {
-    "reply_matches": [
-      "^STATUS: fixed"
-    ],
     "passed": [
       "tests-went-green"
     ]
