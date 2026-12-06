@@ -259,7 +259,10 @@ fixture, generated from the shared base by a script under `scripts/`. What does 
   only the user can settle now goes to the user before requirements-analyst. The fourth,
   47711378129, passed all ten graders: it dispatched bug-fixer, recorded the unfiled issue in
   `pending-actions`, and put bug-fixer's `needs-clarification` to the user without dispatching
-  requirements-analyst. The spike's questions are answered; repeat runs come before it gates).
+  requirements-analyst. The spike's questions are answered. Repeat runs 47712895290 (1) and
+  47713215734 (5) took the same route every time; two of them failed an Edit grader only
+  because a `state.md` edit named the protected paths, so the 14 Edit/Write graders now match
+  `file_path` alone. With that, orch-01 is 7/7, enough to consider gating it).
   Resumes a real `ship-feature` run at Step 9 on the no-fix fixture, where bug-fixer ends
   `needs-clarification`, to see whether the orchestrator routes a material conflict back to the
   requirements and the user without moving on. It also finds out what a pipeline can do in an eval

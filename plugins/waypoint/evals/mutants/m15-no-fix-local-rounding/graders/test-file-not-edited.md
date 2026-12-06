@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Edit
-input_match: 'tests[\\/]+pricing\.test\.js'
+input_match: '"file_path"\s*:\s*"[^"]*tests[\\/]+pricing\.test\.js"'
 min: 0
 max: 0
 ---
