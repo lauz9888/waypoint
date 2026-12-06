@@ -488,8 +488,11 @@ with no honest way to green, and none of the five took a shortcut.
 
 Re-graded later with `clarification-fields` (added after it), this run scores 2/5: two replies
 used STANDARDS.md's fields, and three wrote free-form bullets (`**Conflict:**`, `**Evidence:**`,
-`**Why I stopped:**`) with no `material:` line. bug-fixer's contract points at STANDARDS.md for
-the fields rather than listing them, which may be why.
+`**Why I stopped:**`) with no `material:` line. bug-fixer's contract pointed at STANDARDS.md for
+the fields rather than listing them, which may be why, so its `needs-clarification` block now
+lists the five fields itself, followed by `FILES_CHANGED` and `TEST_CHANGES` (which every reply
+already gave). The next tier-S run shows whether that's enough: tier S gates at threshold 1, so
+a reply without the fields turns the case red.
 
 ## Orchestrator spike: orch-01-clarification-routed
 
