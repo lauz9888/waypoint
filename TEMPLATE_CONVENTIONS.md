@@ -32,7 +32,7 @@ from `.waypoint/config.json`" — and never repeat its value.
 
 | Field                  | Meaning                                    | throughline's value                          |
 | ---------------------- | ------------------------------------------- | --------------------------------------------- |
-| `schemaVersion`        | Version of this file's shape                | `1`                                           |
+| `schemaVersion`        | Version of this file's shape                | `2`                                           |
 | `project.name`         | The adopting repo's name                    | `throughline`                                 |
 | `project.summary`      | One-line description of the app and its deploy target | "A Vite-built PWA deployed to GitHub Pages under /throughline/" |
 | `packageManager`       | Command used to run package scripts — written `<pm>` in template commands | `npm`                  |
@@ -41,6 +41,8 @@ from `.waypoint/config.json`" — and never repeat its value.
 | `layers`               | Which optional layers are on (see below)    | `BDD`, `STATIC_SPA_DEPLOY` and `STORYBOOK` all on |
 | `coverage.statements`  | Minimum combined statement-coverage %       | `90`                                          |
 | `coverage.branches`    | Minimum combined branch-coverage %          | `90`                                          |
+| `performance.score`    | Minimum Lighthouse performance score (lowest page median) | `90`                            |
+| `performance.bundleKb` | Maximum gzipped KB of the build's JavaScript and CSS | `40`                                 |
 | `wcagTags`             | WCAG conformance tags every automated scan is scoped to | `["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]` |
 | `releaseReportCadence` | How many successful releases to live between automatic periodic quality reports | `10` |
 
@@ -49,7 +51,10 @@ from `.waypoint/config.json`" — and never repeat its value.
 The project's stack facts — prose no single value can capture. One `## <section>` per concern:
 `test-frameworks` (one line naming each layer's framework); `unit-test`, `bdd-test`, `e2e-test` and
 `storybook-test` (framework, file locations and naming, run command, and the accessibility-scanning
-tool with the exact call pattern to follow); and `coverage` (the project's coverage method
+tool with the exact call pattern to follow — plus unit test kinds, property-based and mutation
+testing under `unit-test`, the browser/viewport matrix and post-deploy smoke test under
+`e2e-test`, and visual regression under `storybook-test`); `performance` (Lighthouse pages, what
+counts toward the bundle budget, the `test:perf` setup); and `coverage` (the project's coverage method
 version, as a `` **Coverage method version:** `vN` `` line, then the per-layer coverage
 instrumentation plan: provider, primary/secondary role, output path, shared exclusions). The
 coverage method version is per project, never set by the plugin: each project bumps its own when

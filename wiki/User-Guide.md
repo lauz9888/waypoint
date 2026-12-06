@@ -15,7 +15,8 @@ Before you start, make sure you have:
   (`gh auth status` should show you logged in). The pipeline drives branches, PRs, issues, and
   Actions entirely through `gh` — this is not optional in the current version.
 - **An npm-, pnpm-, or yarn-based JS/TS project.** The pipeline assumes a package-script contract
-  (`build`, `typecheck`, `lint`, `test:unit`, `test:e2e`, `test:coverage:merge`, etc.) — if some of
+  (`build`, `typecheck`, `lint`, `test:unit`, `test:e2e`, `test:smoke`, `test:mutation`,
+  `test:perf`, `test:coverage:merge`, etc.) — if some of
   these scripts don't exist yet, the pipeline creates them as part of your first change, but the
   project needs to be a `package.json`-based JS/TS project for that to make sense.
 
@@ -86,7 +87,7 @@ You don't need to have answers ready in advance — if something's detectable fr
 
 | Path | What it is |
 |---|---|
-| `.waypoint/config.json` | Your project's settings: name and one-line summary, package manager, runtime version, which optional layers are on, coverage thresholds, WCAG tag scope, and quality-report cadence — the one place to change them later. |
+| `.waypoint/config.json` | Your project's settings: name and one-line summary, package manager, runtime version, which optional layers are on, coverage thresholds, performance budgets, WCAG tag scope, and quality-report cadence — the one place to change them later. |
 | `.waypoint/stack.md` | Your stack facts in prose: each test layer's framework, file locations, run command and accessibility-scanning pattern (and, for unit tests, where isolated and integrated tests each live), plus how coverage is measured per layer. Every test-writing agent follows it. |
 | `docs/adr/README.md` | The convention for Architecture Decision Records the solution-designer agent uses when a change warrants one (left alone if you already have one). |
 | `.gitignore` | Updated (or created) to exclude `.workflow/`, the pipeline's local scratch state. |
@@ -141,7 +142,8 @@ Here's what to expect, in order:
    and gets fixed automatically, looping until green.
 6. **Quality gates.** A QA review traces every requirement to the code and test that satisfy it,
    challenges whether the tests would actually catch a plausible wrong implementation, lists any
-   significant risks left unresolved, and checks code quality, security hygiene, accessibility, and
+   significant risks left unresolved, mutation-tests the changed code, checks your performance
+   budgets, and checks code quality, security hygiene, accessibility, and
    combined statement and branch coverage against your thresholds — after first checking the
    figure is valid: no double counting across layers, no non-code lines counted, and every source
    file actually in the count (checked against the files on disk, not just whatever the test
@@ -151,7 +153,8 @@ Here's what to expect, in order:
    filed as a non-blocking `coverage-investigation` issue rather than stopping your change.
 7. **Manual testing.** The app starts locally and **you're given a URL to test yourself** — the
    second and last point you're asked to act. You're shown an assurance summary first (coverage,
-   requirements verified, unresolved risks) so you know where to focus, and your decision is
+   requirements verified, unresolved risks, and — with the Storybook layer — every screenshot
+   baseline the change added or changed, for you to look at) so you know where to focus, and your decision is
    recorded either way — what you tested, or why you skipped it. If something's wrong, it gets classified before
    routing — an implementation defect goes to bug-fixing and re-test as you'd expect, but a wrong
    or missing test, a design gap, or a requirement that turns out to be wrong route differently
@@ -160,7 +163,9 @@ Here's what to expect, in order:
    right and move on.
 8. **Merge and ship.** The branch merges via PR, CI/CD run and are watched automatically (CI
    failures are auto-fixed and retried; a CD failure is logged for you, not auto-fixed, and the
-   change is recorded as merged-but-not-live rather than shipped). Green CI alone doesn't merge
+   change is recorded as merged-but-not-live rather than shipped). Once it's deployed, a smoke test
+   runs against the live app; if it fails, the change is live and broken, so you're told straight
+   away and asked whether to revert or fix forward — nothing changes production automatically. Green CI alone doesn't merge
    it: the branch is first brought up to date with `main`, every check has to pass on that exact
    commit, and anything changed after QA approved is re-reviewed by QA first. Docs get reconciled against what
    actually shipped, and a report lands in `reports/` leading with that assurance summary, then
@@ -223,10 +228,16 @@ from the plugin and updates with it. If you shared the plugin through `.claude/s
 auto-update is already on for the Waypoint marketplace; otherwise Claude Code doesn't auto-update
 it, so either turn it on (`/plugin` → **Marketplaces** → waypoint → **Enable auto-update**) or update
 by hand with `claude plugin update waypoint@waypoint`. An update applies from your next session (or
-after `/reload-plugins`). Common tweaks:
+after `/reload-plugins`). If an update changes the shape of `.waypoint/config.json` (its
+`schemaVersion`), `/waypoint:ship-feature` stops and asks you to re-run `/waypoint:init`, which
+keeps your settings and asks only for the new ones — e.g. Waypoint 2.0.0 added the performance
+budgets. The next `/waypoint:ship-feature` run then adds any scripts or CI/CD jobs the pipeline
+now expects and your project lacks (`test:smoke`, `test:mutation`, `test:perf`, and the `smoke`
+and `performance` jobs); it's cleaner to make that a run of its own. Common tweaks:
 
-- **Change your coverage thresholds, WCAG scope, or quality-report cadence** — edit
-  `.waypoint/config.json`. Every agent that cares reads it from there, so this is the one place to
+- **Change your coverage thresholds, performance budgets, WCAG scope, or quality-report cadence** — edit
+  `.waypoint/config.json`. Budgets in particular are yours to set: no agent raises one to make a
+  change pass, and a change that needs a bigger one asks you. Every agent that cares reads it from there, so this is the one place to
   change. CI's `coverage-merge` job reads the thresholds from there too, as long as its workflow
   uses the step in the plugin's `STANDARDS.md` rather than hard-coding them; `/waypoint:init`
   flags a `ci.yml` that still hard-codes them.

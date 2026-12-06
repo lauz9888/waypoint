@@ -27,7 +27,13 @@ not.
 1. **Existing setup.** If `.waypoint/config.json` already exists, this is a re-run (a deliberate
    stack change) — read the existing `.waypoint/` files as your starting point, and ask the user to
    confirm before overwriting them (`AskUserQuestion`: update / abort). Don't silently clobber
-   possibly hand-edited settings.
+   possibly hand-edited settings. If its `schemaVersion` is lower than the template's, this re-run
+   is also a migration: keep every existing value, ask only for the fields the template has that
+   the config doesn't (in Step 3), and fill in any `stack.md` sections or bullets the template's
+   generator comments now ask for that the file lacks. Tell the user that the next
+   `/waypoint:ship-feature` run will add any scripts and CI/CD jobs the package script contract
+   now requires and the project lacks (e.g. `test:smoke`, `test:mutation`, `test:perf`), and
+   suggest making that a run of its own rather than letting it widen an unrelated change.
 2. **An older, copied-in Waypoint pipeline.** Before the plugin existed, Waypoint was installed by
    copying files into the project's `.claude/`. Check for any of: `.claude/STANDARDS.md`,
    `.claude/skills/ship-feature/SKILL.md`, `.claude/skills/quality-report/SKILL.md`,
@@ -84,7 +90,20 @@ Read what already tells you the stack, rather than asking for everything:
    minified production bundle, providers of different kinds whose maps are merged raw with
    `CoverageMap.merge`, instrumentation that would also apply to the normal production build — so
    Step 3 can raise it.
-8. Any older copied-in pipeline found in Step 1.2.
+8. **The other test levels** (`${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s "Property-based tests",
+   "Mutation testing (changed code)", "Browser and viewport matrix", "Post-deploy smoke test",
+   "Performance budgets" and, with Storybook, "Visual regression"). Look for: a property-based
+   testing library (`fast-check`, or the stack's equivalent) and a file that uses it; a mutation
+   tool (`@stryker-mutator/*`, a `stryker.config.*`); the e2e runner's projects (`projects` in
+   `playwright.config.*`, which engines and devices); a `test:smoke` script, an `@smoke` tag, and
+   whatever `cd.yml` runs after its deploy job; screenshot comparison in stories
+   (`toMatchScreenshot`, `toHaveScreenshot`, a visual-testing service) and where baselines live;
+   and a `test:perf` script, Lighthouse CI (`@lhci/cli`, `lighthouserc.*`), a size-limit tool, and
+   a `performance` job in `ci.yml`. If the project has a production build already (e.g. `dist/`),
+   measure its gzipped JavaScript and CSS total as the starting point for `performance.bundleKb`.
+   Missing tooling isn't a failure here: `stack.md` records the recommended tool as the plan the
+   first change that needs it follows.
+9. Any older copied-in pipeline found in Step 1.2.
 
 ## Step 3 — Confirm with the user
 
@@ -124,7 +143,11 @@ wrong values here reach every agent that reads `.waypoint/`.
    day one), `wcagTags` (offer the template's WCAG 2.1 AA set and ask if the project needs a
    different conformance level), and `releaseReportCadence` (offer the template's 10 — how many
    successful releases to live between automatic `quality-reporter` rollups; it can always be
-   triggered early by hand via `/waypoint:quality-report` regardless of this number).
+   triggered early by hand via `/waypoint:quality-report` regardless of this number), and the
+   performance budgets: `performance.score` (offer the template's 90) and `performance.bundleKb`
+   (offer the figure Step 2.8 measured plus generous headroom, rounded, e.g. 15 KB measured → 40;
+   or the template's 200 if there's no build to measure). Say that a budget is a product decision:
+   agents never raise it to make a change pass.
 3. **Coverage instrumentation plan** — present what Step 2.7 found as a per-layer table
    (layer → provider → primary/secondary → output path), with Waypoint's defaults filled in where
    nothing exists yet: unit (plus Storybook, if on) is primary via the unit runner's own coverage
@@ -200,9 +223,10 @@ wrong values here reach every agent that reads `.waypoint/`.
 Before reporting success:
 
 1. Check `.waypoint/config.json` parses as JSON and has every field the template has, with sensible
-   values (percentages 0–100, a positive integer cadence, a non-empty `wcagTags` array), and that
-   `.waypoint/stack.md` has a filled-in section for `test-frameworks`, `unit-test`, `e2e-test` and
-   `coverage`, plus `bdd-test`/`storybook-test` exactly when those layers are on, with no
+   values (percentages and `performance.score` 0–100, a positive `performance.bundleKb`, a
+   positive integer cadence, a non-empty `wcagTags` array, `schemaVersion` as the template has it), and that
+   `.waypoint/stack.md` has a filled-in section for `test-frameworks`, `unit-test`, `e2e-test`,
+   `performance` and `coverage`, plus `bdd-test`/`storybook-test` exactly when those layers are on, with no
    `<!-- Generator` comment left in it. Its `coverage` section must contain a line of exactly the
    form `` **Coverage method version:** `vN` `` (`N` a positive integer); a missing or malformed
    line is a validation failure — `report-generator` would otherwise stamp every report `v1`.

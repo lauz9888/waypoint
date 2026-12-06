@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "project": {
     "name": "my-app",
     "summary": "a one-line description of the app and its deploy target"
@@ -15,6 +15,10 @@
   "coverage": {
     "statements": 90,
     "branches": 90
+  },
+  "performance": {
+    "score": 90,
+    "bundleKb": 200
   },
   "wcagTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
   "releaseReportCadence": 10

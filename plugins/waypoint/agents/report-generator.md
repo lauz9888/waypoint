@@ -22,7 +22,7 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
    (recorded by the orchestrator at Step 12), `qa-approved-sha`, `manual-test-sha` (for the
    assurance summary's QA-approval and manual-acceptance rows: count the commits between them with
    `git rev-list --count <manual-test-sha>..<qa-approved-sha>` when both exist), `cd-outcome` (recorded by the orchestrator right
-   after Step 19's CD watch resolves — either `deployed` or `merged-deployment-failed`), and
+   after Step 19's CD watch resolves — `deployed`, `deployed-smoke-failed` or `merged-deployment-failed`), `smoke-outcome`, `mutation-score`, `perf-score`, `bundle-kb`, `e2e-projects`<!-- WAYPOINT:OPTIONAL:STORYBOOK -->, `visual-baselines`<!-- WAYPOINT:END -->, and
    `bug-issues` — the exact list of issue numbers this run created.
 3. Fetch each issue in `bug-issues` **by number** — `gh issue view <number> --json
    number,title,state,labels,createdAt,closedAt,body,url` — not a `gh issue list --search`. A
@@ -36,8 +36,8 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
    For each issue fetched, intersect its labels against the stage taxonomy — exactly one of
    `requirement`, `design`, `unit-test`,<!-- WAYPOINT:OPTIONAL:BDD --> `bdd-test`,<!-- WAYPOINT:END -->
    `e2e-test`,<!-- WAYPOINT:OPTIONAL:STORYBOOK --> `storybook-test`,<!-- WAYPOINT:END --> `qa`,<!-- WAYPOINT:OPTIONAL:STATIC_SPA_DEPLOY --> `deploy-path`,<!-- WAYPOINT:END -->
-   `manual-test`, `ci`, `cd` — identifying *where in the pipeline it was caught*. `security` and
-   `accessibility` are never the stage label: per the "Bug tracking"/"Accessibility" conventions
+   `manual-test`, `ci`, `cd`, `smoke` — identifying *where in the pipeline it was caught*. `security`,
+   `accessibility` and `performance` are never the stage label: per the "Bug tracking"/"Accessibility" conventions
    in `SKILL.md`, every security/accessibility issue is always filed *with* a stage label
    alongside it (e.g. `--label security --label qa`), so treat those two as **classification**
    labels layered on top, may be present on zero, one, or both, and never counted as a stage.
@@ -52,12 +52,12 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
        *issues*, not of labels — an issue with both `qa` and `security` labels increments
        `bugs_by_stage.qa` by exactly 1, never `bugs_by_stage.security` (there is no such key).
        Summing this map gives an accurate unique-defect count for the run.
-     - `bugs_by_category` — one increment per issue that carries `security` and/or
-       `accessibility`, kept separate and never summed into `bugs_by_stage` or a run's total
+     - `bugs_by_category` — one increment per issue that carries `security`, `accessibility`
+       and/or `performance`, kept separate and never summed into `bugs_by_stage` or a run's total
        defect count — these are informational classifications of issues already counted once
        above, not additional defects.
    Every stage key in the taxonomy gets an entry in `bugs_by_stage` (0 if none raised this run),
-   same for `security`/`accessibility` in `bugs_by_category`.
+   same for `security`/`accessibility`/`performance` in `bugs_by_category`.
 4. Write `reports/<YYYY-MM-DD>-<slug>.md` with:
    - A fenced ` ```metrics ` block **first**, before any prose — this is what `quality-reporter` reads to build the rollup weekly/monthly reports, so keep the keys and format exact:
      ````
@@ -75,9 +75,13 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
      <!-- WAYPOINT:END -->requirements_total: <non-withdrawn REQ-NNN count>
      requirements_verified: <count QA verified as implemented and effectively verified>
      critical_requirements_without_effective_assertions: <count>
+     mutation_score: <state.md's mutation-score: a percentage, "n/a" or "not configured">
+     perf_score: <state.md's perf-score, or "not configured">
+     bundle_kb: <state.md's bundle-kb, or "not configured">
      unresolved_significant_risks: <count from residual-risks>
      manual_test: <"performed" or "skipped">
-     outcome: <state.md's cd-outcome — "deployed" or "merged-deployment-failed">
+     outcome: <state.md's cd-outcome — "deployed", "deployed-smoke-failed" or "merged-deployment-failed">
+     smoke: <state.md's smoke-outcome — "passed", "failed" or "not configured"; "n/a" when the change didn't deploy>
      bugs_by_stage:
        requirement: <count>
        design: <count>
@@ -90,9 +94,11 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
      <!-- WAYPOINT:END -->  manual-test: <count>
        ci: <count>
        cd: <count>
+       smoke: <count>
      bugs_by_category:
        security: <count>
        accessibility: <count>
+       performance: <count>
      ```
      ````
    - **Assurance summary** — the table defined in `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s "Residual risk and the assurance summary" section, filled from `state.md` and `traceability.md` (no composite score), followed by every unresolved significant risk, one line each with what would resolve it.
@@ -103,7 +109,8 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
    - **Accessibility** — one line per UI-facing requirement in `requirements.md` on how it's covered (design decision + automated scan), and a short list of any issues carrying the `accessibility` label (from the grouped bug list below) with their resolution
    - **Bugs raised** — grouped by stage/label, each with opened/closed timestamps and resolution summary (from the issue body/close comment)
    - **Coverage** — the combined statement and branch coverage % from `state.md`, the coverage method version (if `.waypoint/stack.md`'s `coverage` section has no `**Coverage method version:**` line, say so here: `coverage_method` was written as `v1` by default, not read from the project, and the line should be added — never guess a version from `STANDARDS.md` or the figures), and any open coverage investigations (`state.md`'s `coverage-investigations`, fetched by number — one line each with its title and state; these are measurement questions, not defects, so they never go in `bugs_by_stage`)
-   - **Outcome** — one line: whether this change is live (`deployed`) or merged but not currently
+   - **Test levels** — the mutation score on changed code and each survivor classed as a gap; the performance figures against their budgets; the browser and viewport projects the e2e suite ran in, with any skips and their reasons<!-- WAYPOINT:OPTIONAL:STORYBOOK -->; and every visual baseline added or changed (`visual-baselines`)<!-- WAYPOINT:END -->. Say plainly which of these aren't set up in this project yet.
+   - **Outcome** — one line: whether this change is live (`deployed`), live but failing its post-deploy smoke test (`deployed-smoke-failed`, with a pointer to the `smoke` issue and what the user chose: revert, fix forward or leave it live), or merged but not currently
      live (`merged-deployment-failed`, with a pointer to the CD-failure issue if so)
    - **Time taken** — total, with the human-wait-time caveat above
 

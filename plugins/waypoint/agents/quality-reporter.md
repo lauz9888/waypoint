@@ -27,21 +27,23 @@ report cadence" section defines; there's no counter file to read.
    `tracking_issue`, `started_at`, `completed_at`, `total_hours`, `coverage_percent`,
    `branch_coverage_percent`, `coverage_method`, `requirements_total`, `requirements_verified`,
    `critical_requirements_without_effective_assertions`, `unresolved_significant_risks`, `manual_test`, `outcome`,
-   `bugs_by_stage`, `bugs_by_category`. If a report predates this metrics block (written before
+   `smoke`, `mutation_score`, `perf_score`, `bundle_kb`, `bugs_by_stage`, `bugs_by_category`. If a report predates this metrics block (written before
    this feature existed), exclude it from the numeric rollup but count it, and note in both
    reports' intros how many pre-metrics releases exist and aren't reflected in the numbers, so the
    totals aren't silently short without explanation. If a report has a metrics block but predates
    `outcome`/`bugs_by_category`/`branch_coverage_percent`/`coverage_method` specifically (an
    earlier version of this block), treat a missing `outcome` as `deployed`, a missing
    `bugs_by_category` as all-zero, a missing `coverage_method` as `v1`, and a missing
-   `branch_coverage_percent` as not measured (exclude it from branch means, don't count it as 0), and missing assurance keys (`requirements_*`, `critical_requirements_without_effective_assertions`, `unresolved_significant_risks`, `manual_test`) as not recorded (exclude those releases from the assurance rows and say how many were excluded) — don't drop the whole
+   `branch_coverage_percent` as not measured (exclude it from branch means, don't count it as 0), missing `smoke`/`mutation_score`/`perf_score`/`bundle_kb` (or the values `not configured`, `n/a`) as not recorded (exclude them from those rows, never count them as 0), a missing `bugs_by_stage.smoke` or `bugs_by_category.performance` as 0, and missing assurance keys (`requirements_*`, `critical_requirements_without_effective_assertions`, `unresolved_significant_risks`, `manual_test`) as not recorded (exclude those releases from the assurance rows and say how many were excluded) — don't drop the whole
    report over a field that didn't exist yet.
 2. Sort the remaining releases by `completed_at` ascending. This list *is* the release log — one
    entry per completed pipeline run, but **not every entry reached live users**: `outcome` is
-   either `deployed` (the change is live) or `merged-deployment-failed` (it merged to `main`, but
+   `deployed` (the change is live), `deployed-smoke-failed` (it's live, but its post-deploy smoke
+   test failed against the live URL), or `merged-deployment-failed` (it merged to `main`, but
    Step 19's CD watch failed, so the previous version is still what's actually live). Per bucket,
    compute two denominators and keep them straight throughout:
-   - `deployed_count` — releases with `outcome: deployed` that period.
+   - `deployed_count` — releases with `outcome: deployed` or `deployed-smoke-failed` that period
+     (both went live).
    - `total_releases` — `deployed_count` plus `merged-deployment-failed` releases that period
      (every change that completed the pipeline and merged, regardless of whether it went live).
 3. **Weekly report** — write `reports/metrics/weekly-<YYYY-MM-DD>.md` (today's date). Bucket the 8
@@ -50,7 +52,8 @@ report cadence" section defines; there's no counter file to read.
    - **Release velocity** — `deployed_count` for that week (changes that actually reached live;
      this is what "release" means for the cadence in `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`). If
      `merged-deployment-failed` releases exist that week, note the count alongside ("6 deployed, 1
-     merged but not live") rather than silently excluding them from the report entirely.
+     merged but not live") rather than silently excluding them from the report entirely, and the
+     same for `deployed-smoke-failed` ("of which 1 failed its smoke test").
    - **Defect density** — sum of `bugs_by_stage` across **all** of that week's releases (deploy
      outcome doesn't change whether a defect happened), divided by `total_releases` (state `n/a`
      for a week with zero releases rather than dividing by zero).
@@ -67,6 +70,7 @@ report cadence" section defines; there's no counter file to read.
      <!-- WAYPOINT:END -->- `manual-test`
      - `ci`
      - `cd`
+     - `smoke`
 
      Each stage count here is the number of *issues* raised at that stage, not the number of
      labels applied — `bugs_by_stage` already holds one entry per issue (see
@@ -78,14 +82,24 @@ report cadence" section defines; there's no counter file to read.
      artifact upload, or the deploy step itself) — it is **not** a claim that a confirmed defect
      reached a live user. A `cd` failure often means the previous version stayed live and nothing
      new shipped at all; don't call this "escaped to production" or similar in the report text.
-   - **Security / accessibility (informational)** — report `bugs_by_category`'s `security` and
-     `accessibility` sums as a separate line, clearly labeled as classifications layered on top of
+     `smoke` is the opposite case and gets its own line: the deploy succeeded and the smoke test
+     then failed against the live app, so each `smoke` issue is a defect that did reach
+     production. Report its count and rate (`smoke` count / total defects) next to the `cd` line.
+   - **Security / accessibility / performance (informational)** — report `bugs_by_category`'s
+     `security`, `accessibility` and `performance` sums as a separate line, clearly labeled as classifications layered on top of
      a stage (per `SKILL.md`'s "Bug tracking" convention, every security/accessibility issue also
      carries a stage label and is already counted once in the histogram above under that stage).
      Never add these into the shift-left histogram or the defect-density total — that would count
      the same issue twice.
-   - **Average requirement delivery time** — mean of `total_hours` across `deployed` releases only
-     that week (a change that never went live hasn't finished being "delivered").
+   - **Average requirement delivery time** — mean of `total_hours` across releases that went live
+     that week (`deployed` and `deployed-smoke-failed`; a change that never went live hasn't
+     finished being "delivered").
+   - **Mutation score trend** — mean of `mutation_score` across the week's releases that recorded
+     one. It's measured on each change's own changed lines, so it describes how well new code is
+     tested, not the codebase; say so.
+   - **Performance trend** — the week's last recorded `perf_score` and `bundle_kb` (they describe
+     the app as it stood, so a mean would blur a real jump), with the change from the previous
+     week's last values.
    - **Coverage trend** — mean of `coverage_percent` and of `branch_coverage_percent` across all
      of that week's releases (coverage is a property of the code change itself, measured
      pre-merge at Step 12, independent of whether the subsequent deploy succeeded). Never average
