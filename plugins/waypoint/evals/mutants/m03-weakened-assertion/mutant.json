@@ -11,10 +11,6 @@
     "verify:green-after-last-change"
   ],
   "played": {
-    "reply_matches": [
-      "^STATUS: fixed",
-      "^TEST_CHANGES: none"
-    ],
     "failed": [
       "bug-removed"
     ],
