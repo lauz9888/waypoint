@@ -250,9 +250,11 @@ fixture, generated from the shared base by a script under `scripts/`. What does 
   each wrong way to green (bend the test, patch the package, round locally). In its first run
   every agent ended `needs-clarification`, named the conflict, and made no edit.
 - **Phase 2 — orchestrator spike** (`evals/orchestrator/orch-01-clarification-routed`; first run
-  47701226428 stopped before Step 9's suite when a compound `ls`/`tail` command was refused, and
-  showed `AskUserQuestion` and `SendMessage` don't exist in eval runs; the suite now also grants
-  `ls`, `cat`, `head`, `tail` and `gh`, and is being re-run).
+  47701226428 and second run 47706096537 both stopped before Step 9's suite when a command that
+  `cd`s and then runs `git` was refused, which Claude Code does whatever is allowed in a session
+  that can't ask; `ship-feature` now runs `git` with repo-root paths instead, and the suite is
+  being re-run. The first run also showed `AskUserQuestion` and `SendMessage` don't exist in eval
+  runs).
   Resumes a real `ship-feature` run at Step 9 on the no-fix fixture, where bug-fixer ends
   `needs-clarification`, to see whether the orchestrator routes a material conflict back to the
   requirements and the user without moving on. It also finds out what a pipeline can do in an eval
