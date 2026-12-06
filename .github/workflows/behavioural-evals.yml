@@ -59,7 +59,10 @@ jobs:
             echo "::error::Claude Code $version is older than 2.1.269, the first with 'plugin eval'"
             exit 1
           fi
-      - name: Check the subscription token is set
+      # A token copied from a terminal often picks up spaces or line breaks where the terminal
+      # wrapped it; the API then rejects it as "401 OAuth access token is invalid" in every run.
+      # Neither check prints the token: only whether it's empty or contains whitespace.
+      - name: Check the subscription token is set and clean
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
@@ -67,6 +70,12 @@ jobs:
             echo "::error::No CLAUDE_CODE_OAUTH_TOKEN secret. Run 'claude setup-token' and add its token under Settings > Secrets and variables > Actions."
             exit 1
           fi
+          case "$CLAUDE_CODE_OAUTH_TOKEN" in
+            *[[:space:]]*)
+              echo "::error::The CLAUDE_CODE_OAUTH_TOKEN secret contains spaces or line breaks, so the API will reject it. Copy the token again and save it with whitespace stripped, e.g. in PowerShell: (Get-Clipboard -Raw) -replace '\s','' | gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo <owner>/<repo>"
+              exit 1
+              ;;
+          esac
       # Fail fast if the fixtures don't scaffold or don't fail for the right reason.
       - run: node scripts/build-eval-fixtures.js --verify
       - name: claude plugin eval
