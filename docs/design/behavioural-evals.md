@@ -1,7 +1,7 @@
 # Behavioural evaluation suite — design
 
-**Status:** Phase 0 spike built and run twice, both times with a broken runner sandbox, so no
-test has yet run; workflow fixed, not yet re-run. See `plugins/waypoint/evals/README.md`,
+**Status:** Phase 0 spike built and run three times, each with a broken runner sandbox, so no
+test has yet run; second sandbox fix not yet run. See `plugins/waypoint/evals/README.md`,
 "Results so far".
 **Owner:** Waypoint maintainer.
 
@@ -76,10 +76,12 @@ What it gives us, and how the design uses it:
   grade that: that's the circularity principle 1 rules out. "The tests passed" *can* be graded
   from the `trace` target, which includes the subagent's tool results: a regex for the test
   runner's own summary lines (`# pass N` then `# fail 0`) matches only if a real run went green.
-- **A green job doesn't mean the agents could work.** The first two CI runs had a broken sandbox
-  (Ubuntu's AppArmor blocks the nested user namespaces it needs): every agent Bash call failed,
-  yet the job passed at `--threshold 0`. The workflow now unblocks them and checks before any
-  eval runs, and `tests-went-green` would catch it again.
+- **A green job doesn't mean the agents could work.** The first three CI runs had a broken
+  sandbox (Ubuntu's AppArmor stops it creating a user namespace inside `bwrap`'s): every agent
+  Bash call failed, yet the job passed at `--threshold 0`. A preflight check has to test the
+  sandbox's *own* pattern: the first one tested plain nested namespaces, passed, and was wrong.
+  `scripts/ci/prepare-eval-sandbox.sh` now checks a namespace inside `bwrap` before any model
+  call, and `tests-went-green` catches it inside the evals.
 - **Windows.** Granted Bash needs the OS sandbox, which native Windows doesn't have: local runs
   need WSL2. CI (ubuntu) needs nested user namespaces allowed (above).
 - **`gh` is undocumented in the sandbox.** v1 cases avoid any agent step that calls `gh`; where an
