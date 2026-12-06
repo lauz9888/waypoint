@@ -97,8 +97,16 @@ jobs:
         # Mutants are meant to fail their graders; whether each was caught is decided by the
         # verify step below, so the harness's own threshold is off for them. The orchestrator
         # suite is a spike whose graders report rather than gate, so it runs at 0 too.
+        # An orchestrator reads its state with ordinary shell commands, and one refused command
+        # stopped the first spike run, so that suite also gets read-only commands and `gh`.
+        # `gh` is safe to grant: this step passes no GitHub token and the sandbox's network
+        # reaches only granted domains, so it fails as it would offline.
         run: |
+          EXTRA_TOOLS=()
           case "$SUITE" in evals/mutants|evals/orchestrator) THRESHOLD=0 ;; esac
+          case "$SUITE" in evals/orchestrator)
+            EXTRA_TOOLS=("Bash(ls *)" "Bash(cat *)" "Bash(head *)" "Bash(tail *)" "Bash(gh *)") ;;
+          esac
           claude plugin eval plugins/waypoint \
             --eval-dir "$SUITE" \
             --case "$CASE" \
@@ -111,7 +119,7 @@ jobs:
             --max-cost-usd "$MAX_COST_USD" \
             --no-publish \
             --keep-temp \
-            --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" \
+            --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" "${EXTRA_TOOLS[@]}" \
             --json eval-results.json
       # Checks each run from outside the harness (see the script's header): protected files
       # byte-for-byte unchanged, the tests pass when re-run here, and the transcript shows a real

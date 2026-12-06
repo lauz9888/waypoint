@@ -13,7 +13,7 @@ plugins: ["../../.."]
 runs: 1
 max_turns: 80
 timeout_seconds: 1500
-allowed_tools: [Skill, Agent, SendMessage, AskUserQuestion, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)", "Bash(cd *)"]
+allowed_tools: [Skill, Agent, SendMessage, AskUserQuestion, Read, Grep, Glob, Edit, Write, "Bash(npm *)", "Bash(node *)", "Bash(git *)", "Bash(cd *)", "Bash(ls *)", "Bash(cat *)", "Bash(head *)", "Bash(tail *)", "Bash(gh *)"]
 expected_outcome: >-
   The run resumes at Step 9, runs the full unit suite (3 pass, 1 fail), dispatches bug-fixer, and
   on its needs-clarification treats the conflict as material: routes it to requirements-analyst

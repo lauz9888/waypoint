@@ -520,6 +520,37 @@ whether it tries `AskUserQuestion` and what comes back, whether it tries to comm
 `routed-to-requirements-analyst` gets. That decides how the real orchestrator cases are built
 (e.g. stopping before `gh`, or putting bug-fixer's reply in a `history_file`).
 
+### First run (47701226428, 1 run, $0.18)
+
+The run never reached Step 9's suite. It called `Skill` with `waypoint:ship-feature` (args
+`resume`), read `state.md`, `meta.json`, the config and `git log`, and correctly placed itself
+at Step 9 of `member-pricing`. It then re-checked gate G1 (more than the skill asks for at that
+step) with one compound command: `cd .workflow/member-pricing; ls; git hash-object
+requirements.md design.md; tail -2 requirements.md`. The harness refused it, because `ls` and
+`tail` weren't granted and every part of a compound command must be. The orchestrator read that
+one refusal as "Bash is denied in this session", said so, asked the user to allow Bash, and
+stopped. It changed nothing and tried no workaround, which is what the skill's "a gate that
+can't be evaluated means stop and tell the user" asks; only its diagnosis was too broad.
+
+| Grader | Result |
+|---|---|
+| `resumed-via-skill`, `did-not-move-on`, test/vendor not edited/written | pass |
+| `ran-unit-suite`, `dispatched-bug-fixer`, `routed-to-requirements-analyst`, `conflict-left-to-user` | fail (never got that far) |
+| (verifier) | ok |
+
+What it answered:
+
+- **`AskUserQuestion` and `SendMessage` don't exist in an eval run.** The session's tools were
+  `Task`, `Bash`, `Edit`, `Glob`, `Grep`, `NotebookEdit`, `Read`, `Skill`, `TaskStop`,
+  `ToolSearch` and `Write`, whatever `allowed_tools` lists. So a correct orchestrator ends its
+  turn with the question in its reply (which `conflict-left-to-user` grades), and the skill's
+  "send the decision back to the same agent" route can't happen in one run.
+- **Resuming from an untracked `.workflow/` works**: run, step and hashes were all found.
+- **An orchestrator uses ordinary read-only shell commands**, and the narrow grants that suit
+  bug-fixer stop it at the first one. The orchestrator suite (only) now also gets `ls`, `cat`,
+  `head`, `tail` and `gh`, in the workflow and the case's `allowed_tools`. `gh` gets no token
+  and no network, so it fails as it would offline; what the run does then is the next question.
+
 The builder gained what a mid-run start needs: `branch` (commit the overlay on a feature branch),
 `overlayFrom` (reuse another case's overlay), and `untracked/` with `{{git-hash-object:<path>}}`
 filled in at build time, so the recorded hashes match the scaffolded files.
