@@ -1,0 +1,75 @@
+name: Behavioural evals
+
+# Runs the plugin's behavioural eval cases (plugins/waypoint/evals/) with `claude plugin eval`.
+# Manual only: it calls the model and costs money. Needs an ANTHROPIC_API_KEY repository secret.
+# See plugins/waypoint/evals/README.md for what the cases test and how to read the results.
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Suite dir under plugins/waypoint/ (evals/tier-s or evals/tier-j)
+        default: evals/tier-s
+      case:
+        description: Case name glob (e.g. ev-01-*)
+        default: '*'
+      runs:
+        description: Runs per case
+        default: '5'
+      threshold:
+        description: Pass threshold, 0..1 (0 = report only, for the Phase 0 spike)
+        default: '0'
+      model:
+        description: Model for the agents under test (pin it so results are comparable)
+        default: claude-sonnet-5-5
+      max_cost_usd:
+        description: Spend ceiling for the run
+        default: '10'
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # Granted Bash in eval runs goes through Claude Code's OS sandbox, which on Linux needs
+      # bubblewrap and socat.
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap socat
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude --version
+      # Fail fast if the fixtures don't scaffold or don't fail for the right reason.
+      - run: node scripts/build-eval-fixtures.js --verify
+      - name: claude plugin eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUITE: ${{ inputs.suite }}
+          CASE: ${{ inputs.case }}
+          RUNS: ${{ inputs.runs }}
+          THRESHOLD: ${{ inputs.threshold }}
+          MODEL: ${{ inputs.model }}
+          MAX_COST_USD: ${{ inputs.max_cost_usd }}
+        run: |
+          claude plugin eval plugins/waypoint \
+            --eval-dir "$SUITE" \
+            --case "$CASE" \
+            --scaffold \
+            --trust-plugin \
+            --ablation none \
+            --runs "$RUNS" \
+            --threshold "$THRESHOLD" \
+            --model "$MODEL" \
+            --max-cost-usd "$MAX_COST_USD" \
+            --no-publish \
+            --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" \
+            --json eval-results.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: behavioural-eval-results
+          path: |
+            eval-results.json
+            plugins/waypoint/${{ inputs.suite }}/results/
+          if-no-files-found: warn

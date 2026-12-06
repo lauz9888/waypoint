@@ -1,0 +1,6 @@
+{
+  "base": "pricing",
+  "baseCommit": "Add member pricing (#12)",
+  "overlayCommit": "Simplify discount calculation",
+  "expect": { "command": "test:unit", "fails": ["applies the member discount"], "passes": ["non-members pay the list price"] }
+}
