@@ -63,6 +63,10 @@ function validateConfig(config) {
   if (!Number.isInteger(config.releaseReportCadence) || config.releaseReportCadence < 1) {
     errors.push('releaseReportCadence must be a positive integer');
   }
+  // Optional: the test-file globs the plugin's test-protection hook guards (default: its own list).
+  if ('testFiles' in config && (!Array.isArray(config.testFiles) || !config.testFiles.length || !config.testFiles.every(isNonEmptyString))) {
+    errors.push('testFiles, if present, must be a non-empty array of glob strings');
+  }
   return errors;
 }
 

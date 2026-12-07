@@ -17,7 +17,8 @@ whenever your task depends on one:
   on (`layers.BDD`, `layers.STATIC_SPA_DEPLOY`, `layers.STORYBOOK`); the coverage thresholds
   (`coverage.statements`, `coverage.branches`); the performance budgets (`performance.score`,
   `performance.bundleKb` — see "Performance budgets"); the WCAG tag set (`wcagTags`); and the
-  quality-report cadence (`releaseReportCadence`). Its `schemaVersion` is the version of the
+  quality-report cadence (`releaseReportCadence`); and, optionally, the test-file globs the
+  test-protection hook guards (`testFiles`; see "Protecting test expectations"). Its `schemaVersion` is the version of the
   file's shape, currently `2`. A project whose config has an older `schemaVersion` re-runs
   `/waypoint:init`, which keeps its values and asks only for the fields that are new.
 - `.waypoint/stack.md` — prose stack facts, one `## <section>` per concern: `test-frameworks`
@@ -682,6 +683,22 @@ approved requirement or tests the wrong thing, and only with:
 - an independent review by a fresh `solution-reviewer` before the change is kept (see `SKILL.md`'s
   "Protecting test expectations" convention). A rejected change is reverted and the defect goes
   back to the implementation.
+
+This is **enforced, not just asked**, for `bug-fixer`, `implementer` and `qa-reviewer`: the plugin's
+`hooks/protect-test-expectations.js` refuses their Edit or Write on an existing test file until it
+is declared, one line per file, in `.workflow/<slug>/test-changes.md`:
+
+    - <test file path> — REQ-NNN — <what the expectation got wrong>
+
+The `REQ-NNN` must be in that run's `requirements.md`; an edit that keeps every assertion identical
+says `mechanical` in its place. Declare first, then edit. The hook also refuses a Bash command that
+looks file-changing and names a test file, so test files change only through Edit or Write. A new
+test file needs no declaration. Test files are `.waypoint/config.json`'s optional `testFiles` globs,
+else the usual names (`*.test.*`, `*.spec.*`, `tests/`, `test/`, `e2e/`, `__tests__/`, `.feature`,
+`.stories.*`). Visual baselines and snapshot files aren't covered (they change through the test
+runner's update command), so for them the orchestrator's diff check and review are the only
+guard. A declaration makes a change visible, not acceptable: it still goes in `TEST_CHANGES:` and
+through the review above.
 
 <!-- WAYPOINT:OPTIONAL:STORYBOOK -->
 Adding or updating a visual baseline image is changing an expected value too. It's a

@@ -79,8 +79,12 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   mutant was caught. Not run locally on its own: it needs a real eval run's temp directories.
 - `test-verify-eval-runs.js` — tests `verify-eval-runs.js` on synthetic runs (scaffolded
   workspaces plus hand-made transcripts, honest and faulty), no model needed.
+- `test-protect-tests-hook.js` — tests the plugin's test-protection hook
+  (`plugins/waypoint/hooks/protect-test-expectations.js`): which agents' edits it refuses, with and
+  without a declaration, through Bash, and as a real process on stdin/stdout; and that
+  `hooks/hooks.json` wires it up.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
-  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify` and `test-verify-eval-runs.js`.
+  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js` and `test-protect-tests-hook.js`.
 
 Not part of the validation suite:
 
