@@ -1,0 +1,16 @@
+{
+  "description": "Waypoint: bug-fixer, implementer and qa-reviewer may change an existing test file only after declaring it in .workflow/<slug>/test-changes.md (STANDARDS.md, \"Protecting test expectations\").",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/protect-test-expectations.js\""
+          }
+        ]
+      }
+    ]
+  }
+}

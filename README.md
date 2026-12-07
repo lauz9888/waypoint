@@ -81,9 +81,11 @@ rather than just adopting it.
   Its limits: the cases share one small pricing domain and mostly one guarantee (fix the code,
   not the test, and say so when you can't); requirements analysis, test design, QA review,
   security and deployment decisions aren't behaviourally tested yet. The transcript check is a
-  heuristic, though the hash and rerun checks aren't. And the pipeline is prose — `ship-feature`'s
+  heuristic, though the hash and rerun checks aren't. And the pipeline is mostly prose — `ship-feature`'s
   skill is ~70 KB and `STANDARDS.md` ~46 KB — so the evals are what catch an instruction that
-  stops being followed, not a guarantee that none will.
+  stops being followed, not a guarantee that none will. The first guarantee moved into code is
+  test protection: a plugin hook refuses bug-fixer, implementer or qa-reviewer an edit to an
+  existing test until the change is declared against a real requirement.
 - **Known limitations:** GitHub-only (VCS and issue tracker, via the `gh` CLI — see
   `TEMPLATE_CONVENTIONS.md`'s "Not templatized" section); assumes the npm-style script-name
   contract (`build`, `test:unit`, etc.), so non-Node projects aren't supported yet; every retry

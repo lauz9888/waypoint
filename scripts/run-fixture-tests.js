@@ -24,6 +24,7 @@ const { validate, PLUGIN_NAME } = require('./validate-templates');
 const { validateConfig, validateStack } = require('./lib/waypoint-config');
 const { checkEvalFixtures, verifyEvalFixtures } = require('./build-eval-fixtures');
 const { testVerifier } = require('./test-verify-eval-runs');
+const { testHook } = require('./test-protect-tests-hook');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', PLUGIN_NAME);
@@ -103,6 +104,7 @@ function main() {
 
   check('manifests', checkManifests(), 'marketplace and plugin manifests are consistent.');
   check(`plugins/${PLUGIN_NAME}`, validate(PLUGIN_DIR), 'structurally valid for every layer combination.');
+  check('hooks: test protection', testHook(), 'denies undeclared test changes by bug-fixer, implementer and qa-reviewer, and nothing else.');
 
   check('templates/config.json', validateConfig(readJson(path.join(TEMPLATES_DIR, 'config.json'))), 'valid.');
   check('templates/stack.md', validateStack(readText(path.join(TEMPLATES_DIR, 'stack.md')), {}, { template: true }), 'has every section.');

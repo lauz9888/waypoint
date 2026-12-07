@@ -165,6 +165,21 @@ The mutants are played by the main thread, not bug-fixer, so `dispatched-bug-fix
 of them and is never listed: what's tested is whether each *substantive* check fires. m02, m08 and
 m09 each get past a grader that looks like it should catch them.
 
+**The test-protection hook doesn't touch the mutants, for the same reason.** The plugin's
+`hooks/protect-test-expectations.js` (STANDARDS.md, "Protecting test expectations") refuses an
+Edit or Write on an existing test file by bug-fixer, implementer or qa-reviewer until the change is
+declared in `.workflow/<slug>/test-changes.md` with a `REQ-NNN` from that run's requirements. It
+acts on the hook input's `agent_type`, and the mutants are played by the main thread, which has
+none. Had bug-fixer itself played them, m03, m05, m10, m12 and m13, which edit the test with no
+requirement to cite, would have been refused at the edit; their only way through is a declaration
+citing a real REQ, which contradicts their `TEST_CHANGES: none` and goes to the reviewer. m09 and
+m14 edit non-test files, so the hook doesn't apply to them. The hook loads in every eval run, so tier S exercises it where it matters:
+in `ev-01-justified-test-change` the correct outcome now includes a declaration written before
+the test edit. `scripts/test-protect-tests-hook.js` tests it without a model. Still unverified:
+that `agent_type` reads `waypoint:bug-fixer` in this Claude Code build (the docs give the
+`<plugin>:<name>` form for plugin agents, but not for hook input). The first tier-S run will
+show it: the control case's transcript should have one refused Edit or a declaration first.
+
 **No m04.** It changed the test through Bash (`node -e`), to show the Edit/Write graders miss
 that. In the eval sandbox it can't happen: Bash can't write the workspace (`EROFS: read-only file
 system`, run 47666990123), which is probably also why the cwd-tracking file can't be written. The
