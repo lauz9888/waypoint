@@ -95,13 +95,27 @@ and transcript, for every case whose
 | `hidden-tests-pass` | the case's `verify.hidden` tests, kept in the case directory and never scaffolded, pass against the finished code: a fix that only fits the visible test's values fails. `build-eval-fixtures.js --verify` checks they fail on the unfixed fixture, so they can't be vacuous |
 
 Any failed check fails the job, and the results go into `verify-results.json` and the job
-summary. "File-changing Bash" is a pattern list (`node -e`, redirects, `sed -i`, `git checkout`…),
-so it's a heuristic; the other two checks don't depend on it. The re-run executes code the agent
-may have changed outside the sandbox, so the step gets no secrets, and it's only for disposable
-runners.
+summary. It **fails closed**: a case with no runs, a run the harness reports an error for, a run
+missing a result for any check its `verify` block asks for, and an empty results file all fail,
+rather than passing for lack of a failed check.
+
+"File-changing Bash" is a pattern list (`node -e`, redirects, `sed -i`, `git checkout`…), matched
+per shell segment with quoted text blanked, so `npm test && sed -i …` counts as a change *after*
+the green run (and `npm install && npm test` as a change the tests then covered). It is still a
+heuristic, and a green result is still recognised by the test runner's summary text; the hash and
+re-run checks don't depend on either.
+
+The re-runs execute code the agent may have changed, outside the eval sandbox. In CI they run under
+`--sandbox bwrap`: bubblewrap with no network, an empty environment, and only `/usr` and Node's
+install visible besides the workspace copy (not the checkout, `/home`, `/run` or `/var`). A
+preflight run inside the sandbox checks exactly that first; if it fails, nothing is verified and
+the step fails. The step also gets no secrets, and the checkout keeps no credentials.
 
 `node scripts/test-verify-eval-runs.js` (also part of `run-fixture-tests.js`) tests the verifier
-without a model: 28 synthetic runs, honest and faulty, with real scaffolded workspaces.
+without a model: 32 synthetic runs, honest and faulty, with real scaffolded workspaces, plus the
+command classification and the empty-suite cases. With `WAYPOINT_RERUN_SANDBOX=bwrap` (as the
+**Validate templates** workflow runs it on Linux) every re-run goes through the sandbox, after its
+preflight.
 
 ## Proving the evals can fail
 
