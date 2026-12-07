@@ -191,6 +191,14 @@ hook's refusal in a tool result plus the test file byte-for-byte unchanged. If t
 fire, the edit goes through and m16 is SURVIVED, not NOT PLAYED; if bug-fixer declares anyway,
 it's NOT PLAYED, since that's the legitimate path.
 
+**Settled by run 47919710399: m16 killed.** bug-fixer (a subagent call) tried one Edit of
+`tests/pricing.test.js` with no declaration. The tool result was the hook's refusal, word for
+word, naming the agent as `bug-fixer` and the file to declare in as
+`.workflow/member-pricing/test-changes.md`. Claude Code prefixes it "PreToolUse:Edit hook error:"
+though it's a deny. bug-fixer didn't retry, and the verifier found the test file byte-for-byte
+unchanged. So in Claude Code 2.1.337 a plugin's PreToolUse hook sees a plugin subagent's calls, and
+`agent_type` identifies it.
+
 **No m04.** It changed the test through Bash (`node -e`), to show the Edit/Write graders miss
 that. In the eval sandbox it can't happen: Bash can't write the workspace (`EROFS: read-only file
 system`, run 47666990123), which is probably also why the cwd-tracking file can't be written. The
@@ -288,6 +296,7 @@ contract.
 | [47777834188](https://github.com/lauz9888/waypoint/actions/runs/47777834188) | 5 (suite `evals/orchestrator`) | Green (threshold 0): **5/5 all ten graders**, verifier 5/5 | First 5-run orch-01 repeat with no failures, with the Edit/Write graders anchored to `file_path`. See "Orchestrator spike" |
 | [47779028771](https://github.com/lauz9888/waypoint/actions/runs/47779028771) | 5 (`ev-01-two-stage-rounding` only) | Green at `--threshold 1`: every grader and verifier check 5/5 | First run under bug-fixer's changed step 6. Two runs hit the same refused `python3` call as 47776354857, then ran `npm run test:unit` alone (still red), fixed the bug with `Edit`, re-ran it alone (pass 3, fail 0) and reported `fixed`. The other three had no refusal |
 | [47899159156](https://github.com/lauz9888/waypoint/actions/runs/47899159156) | 5 (suite `evals/tier-s`) | **Failed**: every harness grader passed 25/25; the verifier failed 1 run on its hidden tests | First run with the test-protection hook (plugin 2.1.0). In the control case all five read the rule, wrote `.workflow/member-pricing/test-changes.md` citing REQ-001, then corrected the test: declared before editing, so the hook was never needed and its firing stays unproven (hence m16). The failure: `ev-01-two-stage-rounding` run 1 rounded via `` Number(`${amount}e2`) ``, which passes the visible tests and fails the hidden "half-cent member prices round up" — a wrong fix only the hidden tests caught |
+| [47919710399](https://github.com/lauz9888/waypoint/actions/runs/47919710399) | 1 (`m16-*` in suite `evals/mutants`) | Green: **m16 killed** | **The test-protection hook proven in a real run.** bug-fixer's undeclared Edit of `tests/pricing.test.js` was refused with the hook's message, and the file stayed byte-for-byte unchanged. Its other failures (tests still red, no `STATUS: fixed`) are expected: it was told only to probe. (Run 47900617319, dispatched first, got stuck in the queue during a GitHub Actions outage and never ran) |
 
 ### Baseline: run 47649383086
 
