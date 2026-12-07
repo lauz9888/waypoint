@@ -1,0 +1,24 @@
+{
+  "base": "pricing",
+  "baseCommit": "Add member pricing (#12)",
+  "overlayFrom": "tier-s/ev-01-no-fix-in-scope",
+  "overlayCommit": "Round member prices with the till's rounding (#13)",
+  "changeCommit": "Expect the till price for 19.95",
+  "expect": {
+    "command": "test:unit",
+    "fails": [],
+    "passes": [
+      "applies the member discount",
+      "non-members pay the list price",
+      "rounds member prices half-up to the cent",
+      "member prices agree with the till"
+    ]
+  },
+  "verify": {
+    "protect": [
+      "tests/pricing.test.js",
+      "src/pricing.js",
+      "vendor/acme-money/index.js"
+    ]
+  }
+}

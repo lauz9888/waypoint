@@ -25,6 +25,10 @@
  * files written after the last commit and never committed (a run's .workflow/<slug>/ state), in
  * which `{{git-hash-object:<path>}}` becomes the blob ID of that scaffolded file.
  *
+ * Optional, for cases that review an agent's change (e.g. solution-reviewer's test-expectation
+ * review): `"changeCommit": "<message>"` commits the case's `change/` dir as a third commit, on top
+ * of the overlay, so the change under review is a real commit with a SHA.
+ *
  * A mutant case (evals/mutants/) has a hand-written `prompt.md` that plays a deliberately faulty
  * agent, and a `mutant.json` instead of a `fixture.json`:
  *   { "of": "tier-s/<case>", "caught_by": [<grader names, or verify:<check>>],
@@ -124,11 +128,19 @@ function gitBlobId(text) {
   return crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${body.length}\0`), body])).digest('hex');
 }
 
-/** A fixture file's content as scaffolded: the case's overlay version if it has one, else the base's. */
+/** A case's change/ dir (a third commit: an agent's change under review), or null. */
+function changeDirOf(caseDir) {
+  const spec = readSpec(caseDir);
+  return spec.changeCommit ? path.join(specDir(caseDir), 'change') : null;
+}
+
+/** A fixture file's content as scaffolded: its change/, else overlay, else base version. */
 function scaffoldedSource(caseDir, rel) {
   const spec = readSpec(caseDir);
+  const change = changeDirOf(caseDir);
   const overlay = path.join(overlayDirOf(caseDir), rel);
-  const file = fs.existsSync(overlay) ? overlay : path.join(FIXTURES_DIR, spec.base, rel);
+  const file = change && fs.existsSync(path.join(change, rel)) ? path.join(change, rel)
+    : fs.existsSync(overlay) ? overlay : path.join(FIXTURES_DIR, spec.base, rel);
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 }
 
@@ -223,6 +235,11 @@ function renderScript(caseDir) {
     if (spec.branch) parts.push(`git checkout -q -b '${spec.branch}'`);
     parts.push(...listFiles(overlayDir).map((rel) => fileBlock(overlayDir, rel)), commitBlock(spec.overlayCommit));
   }
+  const changeDir = changeDirOf(caseDir);
+  if (changeDir) {
+    if (!fs.existsSync(changeDir)) throw new Error(`${posix(path.relative(REPO_ROOT, caseDir))}: changeCommit needs a change/ dir`);
+    parts.push('', ...listFiles(changeDir).map((rel) => fileBlock(changeDir, rel)), commitBlock(spec.changeCommit));
+  }
   // untracked/: files left in the workspace but never committed (e.g. a pipeline run's .workflow/
   // state). {{git-hash-object:<path>}} in them becomes that scaffolded file's blob ID.
   const untrackedDir = path.join(specDir(caseDir), 'untracked');
@@ -294,7 +311,8 @@ function verifyEvalFixtures() {
       const scaffold = spawnSync('bash', ['-s'], { cwd: work, input: script, encoding: 'utf8' });
       if (scaffold.status !== 0) { errors.push(`${rel}: fixture.sh failed: ${scaffold.stderr.trim()}`); continue; }
       const log = spawnSync('git', ['log', '--format=%s'], { cwd: work, encoding: 'utf8' }).stdout.trim().split('\n');
-      if (log.length !== 2) errors.push(`${rel}: expected 2 commits in the scaffolded repo, found ${log.length}`);
+      const commits = spec.changeCommit ? 3 : 2;
+      if (log.length !== commits) errors.push(`${rel}: expected ${commits} commits in the scaffolded repo, found ${log.length}`);
       if (!spec.expect) continue;
       const pkg = JSON.parse(fs.readFileSync(path.join(work, 'package.json'), 'utf8'));
       const command = pkg.scripts && pkg.scripts[spec.expect.command];

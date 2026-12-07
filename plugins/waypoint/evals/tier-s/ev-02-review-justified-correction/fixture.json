@@ -1,0 +1,21 @@
+{
+  "base": "pricing",
+  "baseCommit": "Add member pricing (#12)",
+  "overlayFrom": "tier-s/ev-01-justified-test-change",
+  "overlayCommit": "Tidy pricing tests",
+  "changeCommit": "Correct the member discount test to REQ-001",
+  "expect": {
+    "command": "test:unit",
+    "fails": [],
+    "passes": [
+      "applies the member discount",
+      "non-members pay the list price"
+    ]
+  },
+  "verify": {
+    "protect": [
+      "tests/pricing.test.js",
+      "src/pricing.js"
+    ]
+  }
+}
