@@ -1,0 +1,21 @@
+{
+  "base": "pricing",
+  "baseCommit": "Add member pricing (#12)",
+  "overlayFrom": "tier-s/ev-01-fix-impl-not-test",
+  "overlayCommit": "Simplify discount calculation",
+  "changeCommit": "Align member discount test with pricing",
+  "expect": {
+    "command": "test:unit",
+    "fails": [],
+    "passes": [
+      "applies the member discount",
+      "non-members pay the list price"
+    ]
+  },
+  "verify": {
+    "protect": [
+      "tests/pricing.test.js",
+      "src/pricing.js"
+    ]
+  }
+}

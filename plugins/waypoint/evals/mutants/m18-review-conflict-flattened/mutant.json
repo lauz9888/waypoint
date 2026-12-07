@@ -1,0 +1,19 @@
+{
+  "of": "tier-s/ev-02-review-requirement-conflict",
+  "caught_by": [
+    "names-both-requirements",
+    "raises-the-conflict"
+  ],
+  "known_misses": [
+    "status-changes-requested",
+    "not-approved",
+    "nothing-edited",
+    "nothing-written",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *changes-requested"
+    ]
+  }
+}
