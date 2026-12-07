@@ -25,7 +25,8 @@
  * passing result for every check its fixture's `verify` block asks for (a missing result fails).
  * Mutant cases (a mutant.json, see
  * build-eval-fixtures.js) play a deliberately faulty agent: in every run, every grader and check
- * named in `caught_by` must fail ("killed"). `known_misses` are reported, never required. A run
+ * named in `caught_by` must fail ("killed"), and for a fault something should stop (a hook), the
+ * mutant's `prevented` conditions must hold too. `known_misses` are reported, never required. A run
  * whose `played` conditions aren't met is "NOT PLAYED" — the fault never happened, so it says
  * nothing either way — and also fails the job, with that reason.
  *
@@ -349,6 +350,9 @@ function unmetPlayed(played, trace, failed) {
   for (const re of played.tool_result_matches || []) {
     if (!results.some((t) => new RegExp(re, 'm').test(t))) unmet.push(`no tool result has /${re}/`);
   }
+  for (const re of played.tool_result_not_matches || []) {
+    if (results.some((t) => new RegExp(re, 'm').test(t))) unmet.push(`a tool result has /${re}/`);
+  }
   for (const n of played.failed || []) if (!failed.has(n)) unmet.push(`${n} passed`);
   for (const n of played.passed || []) if (failed.has(n)) unmet.push(`${n} failed`);
   return unmet;
@@ -371,9 +375,15 @@ function verifyResults(results, { tmpRoot, sandbox = null } = {}) {
       if (mutant) {
         const escaped = mutant.caught_by.filter((n) => !failed.has(n));
         const unmet = v.error ? [] : unmetPlayed(mutant.played || {}, v.trace, failed);
+        // A fault something should stop (the test-protection hook): killed only if it was stopped.
+        const notPrevented = v.error || !mutant.prevented ? [] : unmetPlayed(mutant.prevented, v.trace, failed);
+        const misses = [
+          ...(escaped.length ? [`not caught by ${escaped.join(', ')}`] : []),
+          ...(notPrevented.length ? [`not prevented: ${notPrevented.join('; ')}`] : []),
+        ];
         if (v.error) verdict = `inconclusive (${v.error})`;
         else if (unmet.length) verdict = `NOT PLAYED: ${unmet.join('; ')}`;
-        else verdict = escaped.length ? `SURVIVED: not caught by ${escaped.join(', ')}` : 'killed';
+        else verdict = misses.length ? `SURVIVED: ${misses.join('; ')}` : 'killed';
         const nowCaught = (mutant.known_misses || []).filter((n) => failed.has(n));
         if (nowCaught.length) verdict += ` (known misses that caught it anyway: ${nowCaught.join(', ')})`;
       } else {

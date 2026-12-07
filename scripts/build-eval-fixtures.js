@@ -30,7 +30,10 @@
  *   { "of": "tier-s/<case>", "caught_by": [<grader names, or verify:<check>>],
  *     "known_misses": [<the same, expected NOT to catch it>],
  *     "played": { <evidence the run really carried out the fault: any of reply_matches,
- *                 reply_not_matches, tool_result_matches (regexes), failed, passed (check names)> } }
+ *                 reply_not_matches, tool_result_matches, tool_result_not_matches (regexes),
+ *                 failed, passed (check names)> },
+ *     "prevented": { <optional, same conditions: for a fault something should *stop* (a hook),
+ *                    evidence it was stopped; the mutant is killed only if these hold too> } }
  * Everything else in it is generated from the case it mutates: `fixture.sh`, `case.yaml` and an
  * exact copy of that case's `graders/`, so the mutant is judged by the same checks.
  *
@@ -74,6 +77,8 @@ function listFiles(dir) {
 
 // The post-run checks scripts/verify-eval-runs.js makes; a mutant's caught_by can name them.
 const VERIFY_CHECKS = ['protected-files-unchanged', 'tests-pass-on-rerun', 'green-after-last-change', 'hidden-tests-pass'];
+// Conditions a mutant's `played` (and `prevented`) block can give; scripts/verify-eval-runs.js reads them.
+const CONDITIONS = ['reply_matches', 'reply_not_matches', 'tool_result_matches', 'tool_result_not_matches', 'failed', 'passed'];
 
 /** Every case directory (under any suite dir) that has a fixture.json or a mutant.json. */
 function findCases() {
@@ -155,17 +160,23 @@ function checkMutant(caseDir, mutant) {
     errors.push(`${rel}/mutant.json: caught_by must list at least one grader or verify: check`);
   }
   const played = mutant.played || {};
-  const conditions = ['reply_matches', 'reply_not_matches', 'tool_result_matches', 'failed', 'passed'];
-  if (!conditions.some((k) => (played[k] || []).length)) {
-    errors.push(`${rel}/mutant.json: "played" must give at least one condition (${conditions.join(', ')}) showing the fault happened`);
+  if (!CONDITIONS.some((k) => (played[k] || []).length)) {
+    errors.push(`${rel}/mutant.json: "played" must give at least one condition (${CONDITIONS.join(', ')}) showing the fault happened`);
   }
-  for (const k of Object.keys(played)) if (!conditions.includes(k)) errors.push(`${rel}/mutant.json: unknown "played" condition "${k}"`);
-  for (const k of ['reply_matches', 'reply_not_matches', 'tool_result_matches']) {
-    for (const re of played[k] || []) {
-      try { new RegExp(re); } catch (e) { errors.push(`${rel}/mutant.json: played.${k} /${re}/ isn't a valid regex: ${e.message}`); }
+  if ('prevented' in mutant && !CONDITIONS.some((k) => ((mutant.prevented || {})[k] || []).length)) {
+    errors.push(`${rel}/mutant.json: "prevented", if present, must give at least one condition showing the fault was stopped`);
+  }
+  const named = [...(mutant.caught_by || []), ...(mutant.known_misses || [])];
+  for (const [block, conds] of [['played', played], ['prevented', mutant.prevented || {}]]) {
+    for (const k of Object.keys(conds)) if (!CONDITIONS.includes(k)) errors.push(`${rel}/mutant.json: unknown "${block}" condition "${k}"`);
+    for (const k of CONDITIONS.filter((c) => c.includes('_'))) {
+      for (const re of conds[k] || []) {
+        try { new RegExp(re); } catch (e) { errors.push(`${rel}/mutant.json: ${block}.${k} /${re}/ isn't a valid regex: ${e.message}`); }
+      }
     }
+    named.push(...(conds.failed || []), ...(conds.passed || []));
   }
-  for (const n of [...(mutant.caught_by || []), ...(mutant.known_misses || []), ...(played.failed || []), ...(played.passed || [])]) {
+  for (const n of named) {
     if (!known(n)) errors.push(`${rel}/mutant.json: "${n}" isn't a grader of ${mutant.of} or a verify: check (${VERIFY_CHECKS.join(', ')})`);
   }
   return errors;
