@@ -85,7 +85,9 @@ rather than just adopting it.
   skill is ~70 KB and `STANDARDS.md` ~46 KB — so the evals are what catch an instruction that
   stops being followed, not a guarantee that none will. The first guarantee moved into code is
   test protection: a plugin hook refuses bug-fixer, implementer or qa-reviewer an edit to an
-  existing test until the change is declared against a real requirement.
+  existing test until the change is declared against a real requirement. A mutant in which
+  bug-fixer makes an undeclared test edit shows it working in a real run: the edit was refused and
+  the file left unchanged (run 47919710399).
 - **Known limitations:** GitHub-only (VCS and issue tracker, via the `gh` CLI — see
   `TEMPLATE_CONVENTIONS.md`'s "Not templatized" section); assumes the npm-style script-name
   contract (`build`, `test:unit`, etc.), so non-Node projects aren't supported yet; every retry
