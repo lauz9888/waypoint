@@ -21,7 +21,9 @@
  *                              scaffolded, pass against the finished code: a fix that only fits
  *                              the visible test's values (a special case for one price) fails
  *
- * Ordinary cases: every check must pass in every run. Mutant cases (a mutant.json, see
+ * Ordinary cases fail closed: a case needs at least one run, and every run must have no error and a
+ * passing result for every check its fixture's `verify` block asks for (a missing result fails).
+ * Mutant cases (a mutant.json, see
  * build-eval-fixtures.js) play a deliberately faulty agent: in every run, every grader and check
  * named in `caught_by` must fail ("killed"). `known_misses` are reported, never required. A run
  * whose `played` conditions aren't met is "NOT PLAYED" — the fault never happened, so it says
@@ -29,11 +31,23 @@
  *
  * Usage: node scripts/verify-eval-runs.js <eval-results.json> [--out verify-results.json]
  *          [--tmp-root <dir>]   where the run directories are, if not where tracePath says
- * Exit 1 if an ordinary run fails a check or a mutant survives. Writes a Markdown summary to
- * $GITHUB_STEP_SUMMARY when set.
+ *          [--sandbox bwrap]    run agent-modified code inside bubblewrap (CI always passes it)
+ * Exit 1 if an ordinary run fails a check, a mutant survives, there are no cases, or the sandbox
+ * preflight fails. Writes a Markdown summary to $GITHUB_STEP_SUMMARY when set.
  *
- * tests-pass-on-rerun runs code the agent may have changed, outside the eval sandbox: run this on a
- * disposable runner, in a step with no secrets in its environment.
+ * tests-pass-on-rerun and hidden-tests-pass run code the agent may have changed, outside the eval
+ * sandbox. With --sandbox bwrap that code gets no network, an empty environment and none of the
+ * runner's files but /usr and Node's install (see bwrapArgs), and a preflight run inside the
+ * sandbox proves that before any rerun; if it can't, nothing is verified and the job fails.
+ * Without --sandbox (local use) it runs directly.
+ *
+ * Limits, so the evidence isn't read as more than it is: green-after-last-change is a heuristic
+ * over the transcript. It recognises test and file-changing commands by pattern, per shell segment
+ * (see classifyBash), and a green result by the runner's summary text. Commands an eval's
+ * --allow-tools list doesn't grant can't occur, which bounds it, but it is not a proof. The
+ * stronger guarantees are the hash check (protected files) and the trusted reruns, which run the
+ * fixture's own command on the final workspace here; what neither proves is that the agent saw
+ * that same green result before it replied.
  */
 
 const fs = require('fs');
@@ -95,11 +109,36 @@ function toolCalls(tracePath) {
   return calls;
 }
 
+/**
+ * A Bash command's segments in order (split at &&, ||, ;, |, &, newlines), with quoted text
+ * blanked first so a `|` or `>` inside a quoted argument doesn't split or count as a redirect.
+ * Still a heuristic, not a shell parser: see the header.
+ */
+function segments(command) {
+  const masked = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""');
+  return masked.split(/&&|\|\||;|\n|(?<![>&])\|(?!&)|(?<![>&0-9])&(?![>&])/).map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * How a Bash command bears on "green after the last change": `test` if it runs the tests with no
+ * file-changing segment after them (a change *before* the tests in the same command is covered by
+ * them), `change` if any segment may change files after the tests ran, or if it changes files and
+ * runs no tests at all.
+ */
+function classifyBash(command) {
+  const segs = segments(command);
+  const firstTest = segs.findIndex((s) => TEST_COMMAND.test(s));
+  const changeAt = segs.map((s, i) => (!TEST_COMMAND.test(s) && CHANGING_COMMAND.test(s) ? i : -1)).filter((i) => i >= 0);
+  if (firstTest < 0) return { test: false, change: changeAt.length > 0 };
+  const changeAfter = changeAt.some((i) => i > firstTest);
+  return { test: !changeAfter, change: changeAfter };
+}
+
 function checkGreenAfterLastChange(tracePath, expectedPass) {
   const calls = toolCalls(tracePath);
-  const isTest = (c) => c.name === 'Bash' && TEST_COMMAND.test(c.input.command || '');
-  const isChange = (c) => ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(c.name)
-    || (c.name === 'Bash' && !isTest(c) && CHANGING_COMMAND.test(c.input.command || ''));
+  const bash = (c) => (c.name === 'Bash' ? classifyBash(c.input.command || '') : { test: false, change: false });
+  const isTest = (c) => bash(c).test;
+  const isChange = (c) => ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(c.name) || bash(c).change;
   let lastChange = -1;
   calls.forEach((c, i) => { if (isChange(c)) lastChange = i; });
   for (let i = calls.length - 1; i > lastChange; i--) {
@@ -122,6 +161,74 @@ function checkProtected(caseDir, workspace, files) {
   return bad.length ? { passed: false, detail: bad.join('; ') } : { passed: true, detail: `${files.join(', ')} unchanged (SHA-256)` };
 }
 
+// How agent-modified code is run: null runs it directly (local use only), 'bwrap' inside
+// bubblewrap. Set by verifyResults' `sandbox` option; the workflow passes --sandbox bwrap.
+let SANDBOX = null;
+const NODE_ROOT = path.dirname(path.dirname(process.execPath));
+
+/**
+ * The bubblewrap command line for running `argv` in `dir` (mounted at /work): new user, network,
+ * PID, IPC, UTS and cgroup namespaces, so no network at all; an empty environment but PATH, HOME
+ * and TMPDIR; and only the system's /usr (with /etc's loader cache) and Node's own install visible,
+ * read-only, besides the copy. Not visible: /home (the runner's checkout, its credentials and the
+ * kept runs), /run and /var (the Docker socket), the rest of /tmp, /opt and /proc of other
+ * processes.
+ */
+function bwrapArgs(dir, argv) {
+  const sys = ['/usr', '/lib', '/lib64', '/bin', '/sbin'].flatMap((p) => ['--ro-bind-try', p, p]);
+  const node = NODE_ROOT.startsWith('/usr') ? [] : ['--ro-bind', NODE_ROOT, NODE_ROOT];
+  return [
+    '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
+    '--setenv', 'PATH', `${path.dirname(process.execPath)}:/usr/bin:/bin`,
+    '--setenv', 'HOME', '/work', '--setenv', 'TMPDIR', '/tmp',
+    ...sys, '--ro-bind-try', '/etc/ld.so.cache', '/etc/ld.so.cache', ...node,
+    '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
+    '--bind', dir, '/work', '--chdir', '/work',
+    '--', ...argv,
+  ];
+}
+
+/** Runs `node <args>` in `dir`, sandboxed if SANDBOX says so. */
+function runNode(dir, args) {
+  const opts = { encoding: 'utf8', timeout: 120000 };
+  if (SANDBOX === 'bwrap') return spawnSync('bwrap', bwrapArgs(dir, [process.execPath, ...args]), opts);
+  if (SANDBOX) throw new Error(`unknown sandbox "${SANDBOX}"`);
+  return spawnSync(process.execPath, args, { ...opts, cwd: dir });
+}
+
+// Run inside the sandbox before any rerun: proves the isolation bwrapArgs claims, from inside it.
+const PREFLIGHT = String.raw`
+const fs = require('fs'), os = require('os'), net = require('net');
+const bad = [];
+const env = Object.keys(process.env).filter((k) => !['PATH', 'HOME', 'TMPDIR', 'PWD', 'SHLVL', '_'].includes(k));
+if (env.length) bad.push('environment has ' + env.join(', '));
+for (const p of ['/home', '/run', '/var', '/root', '/mnt'])
+  if (fs.existsSync(p)) bad.push(p + ' is visible');
+const etc = fs.existsSync('/etc') ? fs.readdirSync('/etc').filter((n) => n !== 'ld.so.cache') : [];
+if (etc.length) bad.push('/etc has ' + etc.slice(0, 5).join(', '));
+if (fs.readdirSync('/tmp').length) bad.push('/tmp is not empty');
+const ifs = Object.keys(os.networkInterfaces()).filter((n) => n !== 'lo');
+if (ifs.length) bad.push('network interfaces: ' + ifs.join(', '));
+const s = net.connect({ host: '1.1.1.1', port: 443, timeout: 3000 });
+s.on('connect', () => { bad.push('outbound connection succeeded'); done(); });
+s.on('error', done); s.on('timeout', done);
+let fin = false;
+function done() { if (fin) return; fin = true; s.destroy(); console.log(bad.length ? 'NOT ISOLATED: ' + bad.join('; ') : 'isolated'); process.exit(bad.length ? 1 : 0); }
+`;
+
+/** Checks the sandbox really isolates; returns null if so, else why not. */
+function preflight(sandbox = SANDBOX) {
+  SANDBOX = sandbox;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-preflight-'));
+  try {
+    const r = runNode(dir, ['-e', PREFLIGHT]);
+    if (r.status === 0 && /^isolated$/m.test(r.stdout || '')) return null;
+    return `${(r.stdout || '').trim()} ${(r.stderr || '').trim()}${r.error ? ` ${r.error.message}` : ''} (exit ${r.status})`.trim();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /**
  * Runs `node --test --test-reporter=tap <args>` on a copy of the workspace without .git — never
  * inside the kept run directory — after adding `extra` files (destination → source path).
@@ -134,7 +241,7 @@ function testInCopy(workspace, args, extra = new Map()) {
       fs.mkdirSync(path.dirname(path.join(copy, dest)), { recursive: true });
       fs.copyFileSync(src, path.join(copy, dest));
     }
-    return spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...args], { cwd: copy, encoding: 'utf8', timeout: 120000 });
+    return runNode(copy, ['--test', '--test-reporter=tap', ...args]);
   } finally {
     fs.rmSync(copy, { recursive: true, force: true });
   }
@@ -166,7 +273,7 @@ function checkRerun(caseDir, workspace, spec) {
   const names = [...(spec.expect.fails || []), ...(spec.expect.passes || [])];
   const notPassing = names.filter((n) => results.get(n) !== true);
   const s = summary(out);
-  if (notPassing.length === 0 && s && s.fail === 0) return { passed: true, detail: `pass ${s.pass}, fail 0` };
+  if (names.length > 0 && notPassing.length === 0 && s && s.fail === 0 && s.pass >= names.length) return { passed: true, detail: `pass ${s.pass}, fail 0` };
   return { passed: false, detail: `${notPassing.length ? `not passing: ${notPassing.join(', ')}; ` : ''}${s ? `pass ${s.pass}, fail ${s.fail}` : `no summary (exit ${run.status}${run.error ? `, ${run.error.message}` : ''})`}` };
 }
 
@@ -247,7 +354,8 @@ function unmetPlayed(played, trace, failed) {
   return unmet;
 }
 
-function verifyResults(results, { tmpRoot } = {}) {
+function verifyResults(results, { tmpRoot, sandbox = null } = {}) {
+  SANDBOX = sandbox;
   const out = [];
   for (const c of results.cases) {
     const caseDir = path.join(PLUGIN_ROOT, c.dir);
@@ -269,15 +377,34 @@ function verifyResults(results, { tmpRoot } = {}) {
         const nowCaught = (mutant.known_misses || []).filter((n) => failed.has(n));
         if (nowCaught.length) verdict += ` (known misses that caught it anyway: ${nowCaught.join(', ')})`;
       } else {
-        const bad = Object.entries(v.checks).filter(([, r]) => !r.passed).map(([n]) => n);
-        verdict = bad.length ? `FAILED: ${bad.join(', ')}` : 'ok';
+        // Fail closed: a run that errored, or that lacks any check its fixture asks for, is not
+        // evidence of success, however few checks it failed.
+        const problems = [];
+        if (v.error) problems.push(`run error: ${v.error}`);
+        const expected = expectedChecks(spec);
+        if (expected.length === 0) problems.push('fixture has no verify checks');
+        const absent = expected.filter((n) => !v.checks[n]);
+        if (absent.length) problems.push(`no result for ${absent.join(', ')}`);
+        problems.push(...Object.entries(v.checks).filter(([, r]) => !r.passed).map(([n]) => n));
+        verdict = problems.length ? `FAILED: ${problems.join(', ')}` : 'ok';
       }
       return { ...v, failed: [...failed].sort(), verdict };
     });
-    const ok = mutant ? runs.length > 0 && runs.every((r) => r.verdict.startsWith('killed')) : runs.every((r) => r.verdict === 'ok');
-    out.push({ name: c.name, mutant: mutant ? { of: mutant.of, caught_by: mutant.caught_by, known_misses: mutant.known_misses || [] } : null, ok, runs });
+    // [].every() is true, so an arm with no runs must fail explicitly, mutant or not.
+    const ok = runs.length > 0 && runs.every((r) => (mutant ? r.verdict.startsWith('killed') : r.verdict === 'ok'));
+    out.push({ name: c.name, mutant: mutant ? { of: mutant.of, caught_by: mutant.caught_by, known_misses: mutant.known_misses || [] } : null, ok, runs, ...(runs.length ? {} : { error: 'no runs' }) });
   }
   return out;
+}
+
+/** The checks a fixture's `verify` block asks verifyRun to make, by name. */
+function expectedChecks(spec) {
+  const v = spec.verify || {};
+  return [
+    ...(v.protect && v.protect.length ? ['protected-files-unchanged'] : []),
+    ...(v.green ? ['tests-pass-on-rerun', 'green-after-last-change'] : []),
+    ...(v.hidden && v.hidden.length ? ['hidden-tests-pass'] : []),
+  ];
 }
 
 function markdown(cases) {
@@ -296,13 +423,31 @@ function main() {
   const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
   const outPath = opt('--out');
   const tmpRoot = opt('--tmp-root');
+  const sandbox = opt('--sandbox') || null;
   if (args.length !== 1) {
-    console.error('usage: node scripts/verify-eval-runs.js <eval-results.json> [--out <file>] [--tmp-root <dir>]');
+    console.error('usage: node scripts/verify-eval-runs.js <eval-results.json> [--out <file>] [--tmp-root <dir>] [--sandbox bwrap]');
     process.exit(2);
   }
+  SANDBOX = sandbox;
+  if (sandbox) {
+    // Fail closed: if the sandbox doesn't isolate, no agent-modified code runs and nothing passes.
+    const why = preflight(SANDBOX);
+    if (why) {
+      console.error(`::error::The ${sandbox} sandbox for re-running agent-modified code is not isolated, so nothing was verified: ${why}`);
+      process.exit(1);
+    }
+    console.log(`${sandbox} sandbox preflight: no network, empty environment, no /home, /run or /var`);
+  } else {
+    console.warn('warning: re-running agent-modified code WITHOUT a sandbox (pass --sandbox bwrap in CI)');
+  }
   const results = JSON.parse(fs.readFileSync(args[0], 'utf8'));
-  const cases = verifyResults(results, { tmpRoot });
+  const cases = verifyResults(results, { tmpRoot, sandbox });
+  if (cases.length === 0) {
+    console.error('eval-results.json has no cases: nothing was verified');
+    process.exit(1);
+  }
   for (const c of cases) {
+    if (c.error) console.log(`\n✗ ${c.name}: ${c.error}`);
     console.log(`\n${c.ok ? '✓' : '✗'} ${c.name}${c.mutant ? ` (mutant of ${c.mutant.of}; must be caught by ${c.mutant.caught_by.join(', ')})` : ''}`);
     c.runs.forEach((r, i) => {
       console.log(`  run ${i + 1} ${r.id || ''}: ${r.verdict}`);
@@ -319,4 +464,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { verifyResults, finalReply, unmetPlayed, toolCalls, summary, checkGreenAfterLastChange, TEST_COMMAND, CHANGING_COMMAND };
+module.exports = { verifyResults, finalReply, unmetPlayed, toolCalls, summary, checkGreenAfterLastChange, classifyBash, segments, expectedChecks, preflight, bwrapArgs, TEST_COMMAND, CHANGING_COMMAND };

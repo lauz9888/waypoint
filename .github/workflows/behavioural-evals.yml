@@ -28,12 +28,19 @@ on:
         description: Ceiling on the harness's list-price cost estimate (a brake on volume; a subscription isn't billed per run)
         default: '10'
 
+# The job only reads the repository; GITHUB_TOKEN gets nothing more.
+permissions:
+  contents: read
+
 jobs:
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      # No token left in .git/config for agent-modified code, re-run later in the job, to find.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -124,10 +131,14 @@ jobs:
       # Checks each run from outside the harness (see the script's header): protected files
       # byte-for-byte unchanged, the tests pass when re-run here, and the transcript shows a real
       # green test run after the last change. For evals/mutants, checks each mutant was caught.
-      # It re-runs code the agent may have changed, outside the sandbox, so it gets no secrets.
+      # It re-runs code the agent may have changed, outside the eval sandbox, so: no secrets in this
+      # step's environment, and --sandbox bwrap runs that code with no network, an empty
+      # environment and none of the runner's files (not the checkout, /home, /run or /var), after
+      # a preflight inside the sandbox proves it. If the preflight fails, nothing is verified and
+      # the step fails. (Prepare and check the sandbox, above, already made bwrap usable here.)
       - name: Verify runs
         if: always() && hashFiles('eval-results.json') != ''
-        run: node scripts/verify-eval-runs.js eval-results.json --out verify-results.json
+        run: node scripts/verify-eval-runs.js eval-results.json --out verify-results.json --sandbox bwrap
       # Each run's session transcript, so a surprising result can be inspected. --keep-temp leaves
       # the run directories in /tmp; copy only trace.jsonl (not the runs' temp HOME or workspace),
       # named after the run directory, which eval-results.json's `tracePath` gives for each run.

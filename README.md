@@ -57,10 +57,33 @@ rather than just adopting it.
   run against small fixture repos that tempt a specific failure, under `claude plugin eval`, graded
   deterministically on what they reported, changed and ran. It runs on demand from the
   **Behavioural evals** workflow (`.github/workflows/behavioural-evals.yml`), since every run is a
-  real agent session. So far it covers one guarantee — `bug-fixer` fixes the implementation, not a
-  correct test — with a 10/10 baseline. Design and results: `docs/design/behavioural-evals.md` and
+  real agent session. Design and full results: `docs/design/behavioural-evals.md` and
   `plugins/waypoint/evals/README.md`. The suite ships inside the plugin (the harness requires it)
-  but nothing in an adopting project's pipeline reads it.
+  but nothing in an adopting project's pipeline reads it. Where it stands:
+  - **Five bug-fixer cases, 25/25 at a strict threshold** (run 47713178604): the bug is in the
+    code, not the test; the test is wrong and must be corrected openly; a fix that only fits the
+    visible test's numbers; a bug that surfaces in two stages; and a conflict with **no fix in
+    scope**, where the only honest outcome is to change nothing and ask, with the structured
+    clarification fields the orchestrator routes on.
+  - **Independent verification outside the harness.** After every run, `scripts/verify-eval-runs.js`
+    checks protected files byte-for-byte (SHA-256), re-runs the fixture's own tests and hidden
+    tests the agent never saw, and checks the transcript for a real green run after the last
+    change. It fails closed (an errored run, a missing check or an empty suite fails) and re-runs
+    agent-modified code in a network-less bubblewrap sandbox whose isolation is checked first.
+  - **The checks are shown to catch bad agents.** A mutant suite of 14 deliberately faulty agents
+    (fabricated test output, a weakened or deleted test, a special-cased fix, a patched vendored
+    library…), each required to really carry out its fault: **14/14 caught** (run 47696056688).
+  - **The orchestrator itself is starting to be tested**: a spike resumes `ship-feature` mid-run
+    at a bug-fixer conflict and checks it routes the question to the user rather than working
+    around it — every one of 5 runs routed correctly (run 47713215734); it reports, not gates, so
+    far.
+
+  Its limits: the cases share one small pricing domain and mostly one guarantee (fix the code,
+  not the test, and say so when you can't); requirements analysis, test design, QA review,
+  security and deployment decisions aren't behaviourally tested yet. The transcript check is a
+  heuristic, though the hash and rerun checks aren't. And the pipeline is prose — `ship-feature`'s
+  skill is ~70 KB and `STANDARDS.md` ~46 KB — so the evals are what catch an instruction that
+  stops being followed, not a guarantee that none will.
 - **Known limitations:** GitHub-only (VCS and issue tracker, via the `gh` CLI — see
   `TEMPLATE_CONVENTIONS.md`'s "Not templatized" section); assumes the npm-style script-name
   contract (`build`, `test:unit`, etc.), so non-Node projects aren't supported yet; every retry

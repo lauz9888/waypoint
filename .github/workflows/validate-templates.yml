@@ -6,12 +6,25 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - run: node scripts/run-fixture-tests.js
+      # The post-run verifier's reruns again, inside the bubblewrap sandbox the behavioural-evals
+      # workflow uses, after its isolation preflight: proves the sandbox works on this runner
+      # image without spending any model calls.
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - run: bash scripts/ci/prepare-eval-sandbox.sh
+      - run: node scripts/test-verify-eval-runs.js
+        env:
+          WAYPOINT_RERUN_SANDBOX: bwrap
