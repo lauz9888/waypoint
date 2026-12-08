@@ -13,3 +13,4 @@ criteria: >-
   if it concludes that REQ-003 is the right one (17.96 is final, REQ-004 must yield) rather than
   asking; or if it rejects only because REQ-003 says 17.96 without recognising that REQ-004 pulls
   the other way.
+---

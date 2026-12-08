@@ -278,6 +278,11 @@ function checkEvalFixtures() {
       const gradersDir = path.join(caseDir, 'graders');
       for (const g of fs.existsSync(gradersDir) ? fs.readdirSync(gradersDir) : []) {
         const fm = fs.readFileSync(path.join(gradersDir, g), 'utf8');
+        // An unclosed frontmatter block stops the harness loading the whole case (48133298851).
+        if (!/^---\r?\n[\s\S]*?\n---\s*(\r?\n|$)/.test(fm)) {
+          errors.push(`${rel}/graders/${g}: frontmatter must open and close with a "---" line`);
+          continue;
+        }
         if (!/^type:\s*tool_used\s*$/m.test(fm)) continue;
         const min = /^min:\s*(\d+)\s*$/m.exec(fm);
         const max = /^max:\s*(\d+)\s*$/m.exec(fm);
