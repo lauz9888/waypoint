@@ -89,8 +89,9 @@ rather than just adopting it.
   bug-fixer makes an undeclared test edit shows it working in a real run: the edit was refused and
   the file left unchanged (run 47919710399). The other half of that guarantee, solution-reviewer's review of a declared test change
   (approve a correction the requirement states; reject a weakened test even when it cites a real
-  REQ; raise a conflict between requirements as a question), now has three cases and two
-  mutants, not yet run.
+  REQ; raise a conflict between requirements as a question), now has three cases: the reviewer
+  gave the right verdict in all 15 runs (run 48130525098), and two mutant reviewers, a rubber
+  stamp and one that misses the conflict, were each caught 5/5.
 - **Known limitations:** GitHub-only (VCS and issue tracker, via the `gh` CLI — see
   `TEMPLATE_CONVENTIONS.md`'s "Not templatized" section); assumes the npm-style script-name
   contract (`build`, `test:unit`, etc.), so non-Node projects aren't supported yet; every retry
