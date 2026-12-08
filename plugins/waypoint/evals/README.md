@@ -310,6 +310,7 @@ contract.
 | [48130525098](https://github.com/lauz9888/waypoint/actions/runs/48130525098) | 5 (`ev-02-*`) | **Failed** at `--threshold 1`: 14/15; every verifier check passed | **Every verdict right, 15/15.** The miss: `raises-the-conflict` failed conflict run 5 on a 2–1 judge vote, on a reply that does raise the conflict and ask the user. Its criteria were clarified. See "Reviewing test changes: EV-02" |
 | [48130578785](https://github.com/lauz9888/waypoint/actions/runs/48130578785) | 5 (`m17-*` in suite `evals/mutants`) | Green: **m17 killed 5/5** | The rubber-stamp approval failed every grader in its `caught_by`, the `llm` judge 0/3 every run |
 | [48130631765](https://github.com/lauz9888/waypoint/actions/runs/48130631765) | 5 (`m18-*` in suite `evals/mutants`) | Green: **m18 killed 5/5** | The right status for the wrong reason: `names-both-requirements` and `raises-the-conflict` caught it every run |
+| [48133298851](https://github.com/lauz9888/waypoint/actions/runs/48133298851) | 5 (`ev-02-review-requirement-conflict` only) | **Failed**: no case loaded | The clarified `raises-the-conflict.md` (#45) lost its closing `---`, so the harness couldn't load the case and nothing ran. Restored, and `build-eval-fixtures.js --check` now rejects a grader whose frontmatter isn't closed |
 
 ### Baseline: run 47649383086
 
@@ -637,7 +638,8 @@ clause ("rejects purely because REQ-003 says 17.96") caught a reply that keeps 1
 decision. The criteria now say keeping the old expectation until the decision is consistent with
 PASS, and FAIL means concluding REQ-003 wins rather than asking. One reply in passing gets the
 float wrong ("`19.95 * 0.9` evaluates to `17.955`"; it's just under), as in EV-01's no-fix case.
-A 5-run check of the conflict case under the new criteria is still to do.
+A 5-run check of the conflict case under the new criteria is still to do (the first attempt,
+48133298851, never ran: the edited grader had lost its closing `---`).
 
 m17 and m18 were each killed 5/5 (48130578785, 48130631765): the rubber stamp failed every grader
 in its `caught_by`, and the flattened conflict failed both `names-both-requirements` and
