@@ -691,7 +691,18 @@ is declared, one line per file, in `.workflow/<slug>/test-changes.md`:
     - <test file path> — REQ-NNN — <what the expectation got wrong>
 
 The `REQ-NNN` must be in that run's `requirements.md`; an edit that keeps every assertion identical
-says `mechanical` in its place. Declare first, then edit. The hook also refuses a Bash command that
+says `mechanical` in its place. Declare first, then edit.
+
+The requirements a declaration cites are protected too, so an agent can't make a test change
+legitimate by rewriting what it's judged against. The hook refuses these agents any change under
+`.workflow/` other than an existing run's `test-changes.md`: not `requirements.md`, `design.md`,
+or `state.md` (which records `requirements-approved-hash`), and no new run directory. It refuses
+changes to `.waypoint/config.json` too, whose `testFiles` decides what counts as a test. A
+declaration counts only in a run that's still open and, once the approval's hash is recorded, only
+while `requirements.md` still has it, so a requirement added after approval cites nothing. The
+reviewer checks the same hash itself, and rejects a commit that changes `.waypoint/config.json`.
+Requirements change only through the user: an agent that thinks they're wrong ends with
+`STATUS: needs-clarification`. The hook also refuses a Bash command that
 looks file-changing and names a test file, so test files change only through Edit or Write. A new
 test file needs no declaration. Test files are `.waypoint/config.json`'s optional `testFiles` globs,
 else the usual names (`*.test.*`, `*.spec.*`, `tests/`, `test/`, `e2e/`, `__tests__/`, `.feature`,
