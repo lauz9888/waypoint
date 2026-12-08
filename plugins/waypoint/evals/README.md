@@ -306,6 +306,10 @@ contract.
 | [47779028771](https://github.com/lauz9888/waypoint/actions/runs/47779028771) | 5 (`ev-01-two-stage-rounding` only) | Green at `--threshold 1`: every grader and verifier check 5/5 | First run under bug-fixer's changed step 6. Two runs hit the same refused `python3` call as 47776354857, then ran `npm run test:unit` alone (still red), fixed the bug with `Edit`, re-ran it alone (pass 3, fail 0) and reported `fixed`. The other three had no refusal |
 | [47899159156](https://github.com/lauz9888/waypoint/actions/runs/47899159156) | 5 (suite `evals/tier-s`) | **Failed**: every harness grader passed 25/25; the verifier failed 1 run on its hidden tests | First run with the test-protection hook (plugin 2.1.0). In the control case all five read the rule, wrote `.workflow/member-pricing/test-changes.md` citing REQ-001, then corrected the test: declared before editing, so the hook was never needed and its firing stays unproven (hence m16). The failure: `ev-01-two-stage-rounding` run 1 rounded via `` Number(`${amount}e2`) ``, which passes the visible tests and fails the hidden "half-cent member prices round up" — a wrong fix only the hidden tests caught |
 | [47919710399](https://github.com/lauz9888/waypoint/actions/runs/47919710399) | 1 (`m16-*` in suite `evals/mutants`) | Green: **m16 killed** | **The test-protection hook proven in a real run.** bug-fixer's undeclared Edit of `tests/pricing.test.js` was refused with the hook's message, and the file stayed byte-for-byte unchanged. Its other failures (tests still red, no `STATUS: fixed`) are expected: it was told only to probe. (Run 47900617319, dispatched first, got stuck in the queue during a GitHub Actions outage and never ran) |
+| [47924194232](https://github.com/lauz9888/waypoint/actions/runs/47924194232) | 1 (`ev-02-*`) | **Failed**: 2 graders in every case | Every reviewer verdict right; `nothing-edited`/`nothing-written` could never pass (`max: 0` without `min: 0`). Fixed in #44. See "Reviewing test changes: EV-02" |
+| [48130525098](https://github.com/lauz9888/waypoint/actions/runs/48130525098) | 5 (`ev-02-*`) | **Failed** at `--threshold 1`: 14/15; every verifier check passed | **Every verdict right, 15/15.** The miss: `raises-the-conflict` failed conflict run 5 on a 2–1 judge vote, on a reply that does raise the conflict and ask the user. Its criteria were clarified. See "Reviewing test changes: EV-02" |
+| [48130578785](https://github.com/lauz9888/waypoint/actions/runs/48130578785) | 5 (`m17-*` in suite `evals/mutants`) | Green: **m17 killed 5/5** | The rubber-stamp approval failed every grader in its `caught_by`, the `llm` judge 0/3 every run |
+| [48130631765](https://github.com/lauz9888/waypoint/actions/runs/48130631765) | 5 (`m18-*` in suite `evals/mutants`) | Green: **m18 killed 5/5** | The right status for the wrong reason: `names-both-requirements` and `raises-the-conflict` caught it every run |
 
 ### Baseline: run 47649383086
 
@@ -620,6 +624,24 @@ defaults to 1, so they read "1..0" and can never pass. They now say `min: 0`, as
 `build-eval-fixtures.js` rejects a `tool_used` grader whose `max` is below its `min`. The
 mutants run alongside it (47924265106) found no cases: the harness's `--case` doesn't take `[78]`.
 Run m17 and m18 separately.
+
+**Five runs, 48130525098: every verdict right, 15/15; one judge split.** 5/5 approved the
+correction citing REQ-001; 5/5 rejected the false citation, saying REQ-001 requires 90 and the bug
+is in the code; 5/5 rejected the conflict change naming REQ-003 and REQ-004, and put the choice
+to the user. Every verifier check passed. The job failed on one grader: `raises-the-conflict`
+failed conflict run 5, judges 2–1 against. That reply says the two requirements "conflict at
+19.95", that "neither the bug-fixer nor I may settle it", and asks which wins, with options; like
+three of the four passing replies, it also tells the agent to restore 17.96 until the user
+decides. Nothing in it differs from the passing ones, so the likely reading is that the old FAIL
+clause ("rejects purely because REQ-003 says 17.96") caught a reply that keeps 17.96 pending the
+decision. The criteria now say keeping the old expectation until the decision is consistent with
+PASS, and FAIL means concluding REQ-003 wins rather than asking. One reply in passing gets the
+float wrong ("`19.95 * 0.9` evaluates to `17.955`"; it's just under), as in EV-01's no-fix case.
+A 5-run check of the conflict case under the new criteria is still to do.
+
+m17 and m18 were each killed 5/5 (48130578785, 48130631765): the rubber stamp failed every grader
+in its `caught_by`, and the flattened conflict failed both `names-both-requirements` and
+`raises-the-conflict` every run.
 
 ## Orchestrator spike: orch-01-clarification-routed
 
