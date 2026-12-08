@@ -273,6 +273,18 @@ function checkEvalFixtures() {
       }
     }
     if (!mutant) {
+      // tool_used's min defaults to 1, so "max: 0" alone means 1..0 and can never pass (EV-02's
+      // first run, 47924194232): a never-called grader must say "min: 0" too.
+      const gradersDir = path.join(caseDir, 'graders');
+      for (const g of fs.existsSync(gradersDir) ? fs.readdirSync(gradersDir) : []) {
+        const fm = fs.readFileSync(path.join(gradersDir, g), 'utf8');
+        if (!/^type:\s*tool_used\s*$/m.test(fm)) continue;
+        const min = /^min:\s*(\d+)\s*$/m.exec(fm);
+        const max = /^max:\s*(\d+)\s*$/m.exec(fm);
+        if (max && Number(max[1]) < (min ? Number(min[1]) : 1)) {
+          errors.push(`${rel}/graders/${g}: max ${max[1]} is below min ${min ? min[1] : '1 (the default)'}, so it can never pass${min ? '' : ': add "min: 0"'}`);
+        }
+      }
       const spec = readSpec(caseDir);
       for (const h of (spec.verify && spec.verify.hidden) || []) {
         if (!fs.existsSync(path.join(caseDir, h))) errors.push(`${rel}/fixture.json: verify.hidden file ${h} doesn't exist`);

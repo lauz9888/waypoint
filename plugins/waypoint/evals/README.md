@@ -609,8 +609,17 @@ the agent's claim, not evidence, and it reads the declarations as well as `TEST_
 | (verifier) `protected-files-unchanged` | The test and `src/` (and the vendored package) by hash |
 
 The tests are green at the scaffolded commit in every case (`expect.passes`), so passing tests
-say nothing about which verdict is right. m17 and m18 show the verdict graders can fail. Not yet
-run on CI.
+say nothing about which verdict is right. m17 and m18 show the verdict graders can fail.
+
+**First run, 47924194232 (1 run per case): every verdict right, two broken graders.** The
+reviewer approved the correction citing REQ-001; rejected the false citation, naming the test and
+REQ-001's 90; and rejected the conflict change naming REQ-003 and REQ-004, as a question. Every
+verdict, reason and `llm` grader passed (the judges 3/3), and the hashes held. The case still
+failed: `nothing-edited` and `nothing-written` set only `max: 0`, and `tool_used`'s `min`
+defaults to 1, so they read "1..0" and can never pass. They now say `min: 0`, as EV-01's do, and
+`build-eval-fixtures.js` rejects a `tool_used` grader whose `max` is below its `min`. The
+mutants run alongside it (47924265106) found no cases: the harness's `--case` doesn't take `[78]`.
+Run m17 and m18 separately.
 
 ## Orchestrator spike: orch-01-clarification-routed
 
