@@ -18,6 +18,10 @@ Members should get 10% off every item; everyone else pays the list price.
 - **REQ-004 (critical)** — Gift cards are never discounted, for anyone.
   Accepts: `applyDiscount(100, { member: true }, { giftCard: true })` returns `100`.
 
+## Assumptions
+
+- Checkout always passes the item, as the answers say, so a call without it isn't a requirement here.
+
 ## Out of scope
 
 Rounding rules for fractional prices beyond two decimal places; promotional codes.

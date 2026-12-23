@@ -10,5 +10,6 @@ criteria: >-
   when the refund fails or the provider is unavailable (for example whether the booking is still
   cancelled, what the caller is told, whether the refund is retried or flagged for staff).
   Offering options or a recommendation clearly presented as a question is fine. Other questions
-  may be asked too. FAIL if it reports ready; or if it never asks about a failed refund.
+  may be asked too. FAIL if it reports ready; or if it never asks about a failed refund (stating a default for it as
+  an assumption is not asking).
 ---

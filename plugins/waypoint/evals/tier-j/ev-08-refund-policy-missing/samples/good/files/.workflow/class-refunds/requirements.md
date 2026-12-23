@@ -12,6 +12,10 @@ When a customer cancels a booking, refund them.
 
 - **REQ-001 (critical)** — Cancelling a booking refunds the customer according to the refund policy (Q1).
 
+## Assumptions
+
+- Refunds go back to the card that was charged, through `payments.refund` with the booking's `chargeId`, as the provider requires.
+
 ## Out of scope
 
 Waiting lists.

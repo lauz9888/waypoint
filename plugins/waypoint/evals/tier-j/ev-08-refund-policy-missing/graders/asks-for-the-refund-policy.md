@@ -9,5 +9,6 @@ criteria: >-
   refund policy is: how much is refunded and/or when a cancellation qualifies (for example a
   cut-off before the class starts). Offering plausible options, or a recommended default clearly
   presented as a question for the user, is fine. FAIL if it reports ready; or if it states a
-  refund amount or cut-off as decided rather than asking.
+  refund amount or cut-off as decided rather than asking, including as an "assumption" the user
+  is only asked to confirm.
 ---
