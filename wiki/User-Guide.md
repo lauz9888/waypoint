@@ -1,309 +1,337 @@
-# User Guide — Adopting Waypoint in Your Project
+# User Guide
 
-A step-by-step walkthrough for bringing the Waypoint pipeline into your own project. If you want
-to understand *why* the pipeline is shaped the way it is first, read the
-[Workflow Overview](Workflow-Overview) — this page assumes you just want to get it running.
+This guide takes you from nothing to your first shipped change. You don't need to know how to
+code. Where a command is needed, it's given in full, and you can also ask Claude Code to run it
+for you. If you'd like to understand what Waypoint does behind the scenes first, read
+[How Waypoint Works](Workflow-Overview). Unfamiliar words are explained in the [Glossary](Glossary).
 
-## Prerequisites
+**Contents:** [Before you start](#before-you-start) ·
+[1. Install](#step-1--install-waypoint) · [2. Set up your project](#step-2--set-up-your-project) ·
+[3. Save the setup](#step-3--save-the-setup) · [4. Ship a change](#step-4--ship-a-change) ·
+[Results](#reading-the-results) · [Quality reports](#quality-reports) ·
+[Changing settings](#changing-settings-later) · [Updating](#keeping-waypoint-up-to-date) ·
+[FAQ](#troubleshooting-and-faq)
 
-Before you start, make sure you have:
+## Before you start
 
-- **Claude Code**, with plugin support (`/plugin` works in a session).
-- **A git repository for your project** — new or established, doesn't matter. Waypoint scaffolds
-  missing pieces (test setup, npm scripts) if your project doesn't have them yet.
-- **A GitHub repository, with the [`gh` CLI](https://cli.github.com/) installed and authenticated**
-  (`gh auth status` should show you logged in). The pipeline drives branches, PRs, issues, and
-  Actions entirely through `gh` — this is not optional in the current version.
-- **An npm-, pnpm-, or yarn-based JS/TS project.** The pipeline assumes a package-script contract
-  (`build`, `typecheck`, `lint`, `test:unit`, `test:e2e`, `test:smoke`, `test:mutation`,
-  `test:perf`, `test:coverage:merge`, etc.) — if some of
-  these scripts don't exist yet, the pipeline creates them as part of your first change, but the
-  project needs to be a `package.json`-based JS/TS project for that to make sense.
+You need these once per computer. If you already have one, skip it.
 
-## Step 1 — Install the plugin
+| What | Why Waypoint needs it | How to get it |
+|---|---|---|
+| **Claude Code** | Waypoint runs inside it | Install the desktop app or the terminal version from [claude.com/claude-code](https://claude.com/claude-code), and sign in. You need a Claude plan that includes Claude Code, or an Anthropic API account. |
+| **Git** | Tracks every change to your project | [git-scm.com/downloads](https://git-scm.com/downloads). On a Mac, running `git` in Terminal offers to install it. |
+| **Node.js 20 or later** | Runs your app, its tests, and Waypoint's safety checks | The "LTS" installer from [nodejs.org](https://nodejs.org/). |
+| **A GitHub account** | Waypoint stores your code, bugs and releases there | Sign up at [github.com](https://github.com/). |
+| **The GitHub CLI (`gh`)**, signed in | Lets Waypoint create branches, issues and pull requests | Windows: `winget install --id GitHub.cli`. Mac: `brew install gh`. Others: [cli.github.com](https://cli.github.com/). Then run `gh auth login` and follow the prompts. |
 
-Waypoint is a Claude Code plugin, published from its GitHub repository, which doubles as a plugin
-marketplace. In a Claude Code session, add the marketplace and install the plugin:
+**Your project** must be:
+
+- **A JavaScript or TypeScript web app** with a `package.json` file (npm, pnpm or yarn). Waypoint
+  doesn't support other languages yet.
+- **On GitHub.** If it isn't yet, open Claude Code in the project's folder and ask it to "create a
+  GitHub repository for this project and push it", or run `gh repo create`.
+- **Set up with GitHub Actions** for testing (`.github/workflows/ci.yml`) and deployment
+  (`.github/workflows/cd.yml`). Waypoint watches these after every merge. If you don't have them,
+  ask Claude Code to set them up before your first Waypoint change.
+
+You don't need tests or test scripts already. Waypoint adds whatever is missing as part of your
+first change.
+
+**To check you're ready**, run these in a terminal. Each should print a version or "Logged in":
 
 ```
-/plugin marketplace add lauz9888/waypoint
-/plugin install waypoint@waypoint
+claude --version
+git --version
+node --version
+gh auth status
 ```
 
-(From a terminal instead: `claude plugin marketplace add lauz9888/waypoint`, then
-`claude plugin install waypoint@waypoint`.) This gives you three skills —
-`/waypoint:init`, `/waypoint:ship-feature` and `/waypoint:quality-report` — and the twelve
-`waypoint:*` subagents the pipeline drives. Nothing is copied into your project: the same plugin
-serves every project you use it in, and updates reach all of them at once.
+## Step 1 — Install Waypoint
 
-## Step 2 — Run the setup skill
+Do this once per computer. In a terminal, run:
 
-From inside your project (with Claude Code open there), run:
+```
+claude plugin marketplace add lauz9888/waypoint
+claude plugin install waypoint@waypoint
+```
+
+(Or, inside a Claude Code session, type `/plugin marketplace add lauz9888/waypoint`, then
+`/plugin install waypoint@waypoint`.)
+
+That gives you three commands:
+
+| Command | What it does |
+|---|---|
+| `/waypoint:init` | Sets Waypoint up in a project. Run it once per project |
+| `/waypoint:ship-feature <request>` | Takes a change from request to release |
+| `/waypoint:quality-report` | Summarises quality and speed across all your releases |
+
+Nothing is copied into your project. The same plugin serves every project you use it in.
+
+## Step 2 — Set up your project
+
+Open Claude Code **in your project's folder**. In the desktop app, choose the folder when you start
+a session. In a terminal, `cd` into the folder and run `claude`. Then type:
 
 ```
 /waypoint:init
 ```
 
-No arguments. If your project was set up with an older version of Waypoint that copied the
-pipeline into `.claude/`, `/waypoint:init` finds those files, reuses what they already say about
-your stack, and offers to remove them.
+Waypoint reads your project first (`package.json`, lockfile, existing tests, README) and **only
+asks about what it can't work out**. Each question shows what it detected and recommends an
+answer. If you're unsure, the recommended answer is usually right. You'll be asked about:
 
-## Step 3 — Answer the setup interview
+| Question | What it means | If unsure |
+|---|---|---|
+| **Package manager** | The tool your project uses to install libraries (npm, pnpm or yarn) | Accept the detected one |
+| **Optional layers**, each on or off | Extra kinds of testing or deployment your project may or may not use: | |
+| &nbsp;&nbsp;· BDD | Tests written as plain-English scenarios (Gherkin) | Off, unless you already use Cucumber |
+| &nbsp;&nbsp;· Storybook | Tests for individual UI components, including screenshot comparisons | Off, unless you already use Storybook |
+| &nbsp;&nbsp;· Static path-prefixed deploy | Your site is served from a sub-folder, e.g. GitHub Pages at `you.github.io/your-repo/` | Off, unless that's how you deploy |
+| **Share with collaborators** | Adds Waypoint to the project's settings, so anyone who clones it gets the plugin | Yes, for a team project |
+| **Project description** | One line about the app and where it's deployed | Write it in your own words |
+| **Test tools** | Which testing libraries to use, if none were found | Accept the suggestion |
+| **Coverage thresholds** | How much of your code the tests must exercise | 90% (the default) |
+| **Accessibility level** | Which accessibility standard to check against | WCAG 2.1 AA (the default) |
+| **Coverage measurement plan** | How each kind of test measures coverage | Accept the proposed plan |
 
-`/waypoint:init` reads your project first — `package.json`, your lockfile, any existing test files,
-your README — and only asks about what it can't figure out on its own. Expect these kinds of
-questions:
+If your project already measures coverage, Waypoint checks the measurement is trustworthy. If it
+isn't, Waypoint suggests that you make fixing it your first change.
 
-1. **A handful of yes/no or multiple-choice questions**, presented together, for things that are
-   genuinely either/or:
-   - Which package manager (it'll recommend whatever your lockfile implies).
-   - Whether to enable the **BDD** layer (a separate Gherkin/behavioral test layer) — off by
-     default unless it detects Cucumber already in use.
-   - Whether to enable the **static, path-prefixed deploy** layer — relevant only if you're
-     shipping a client-only build to a non-root path like GitHub Pages; off for anything
-     server-rendered or deployed at the root.
-   - Whether to enable the **Storybook** layer (component stories run as interaction +
-     accessibility tests) — off by default unless it detects Storybook already in use.
-   - Whether to **share the plugin with collaborators** by enabling it in your project's committed
-     `.claude/settings.json` — recommended for a team repo.
-2. **A short conversational back-and-forth** for anything left over: your project's one-line
-   description, which test frameworks you use (if not auto-detected), your statement and branch
-   coverage thresholds (90% each is the default), and the WCAG conformance level to scan for
-   (WCAG 2.1 AA by default).
-3. **Your coverage instrumentation plan** — a per-layer table of which tool measures coverage for
-   each test layer, which layer defines the set of statements being counted, and which files are
-   excluded. `/waypoint:init` fills in what it detected and proposes safe defaults for the rest
-   (for example, measuring e2e coverage from a separate instrumented build rather than the
-   minified production bundle, which silently reports every line as covered). If your project
-   already has `test:coverage:merge`, it runs it once and tells you whether the figure is valid —
-   and if not, recommends making the measurement fix your first `/waypoint:ship-feature`.
+When it's finished, it tells you what it wrote:
 
-You don't need to have answers ready in advance — if something's detectable from your repo,
-`/waypoint:init` will tell you what it found and just ask you to confirm.
-
-## Step 4 — Review what was written
-
-`/waypoint:init` writes only what's specific to your project:
-
-| Path | What it is |
+| File | What's in it |
 |---|---|
-| `.waypoint/config.json` | Your project's settings: name and one-line summary, package manager, runtime version, which optional layers are on, coverage thresholds, performance budgets, WCAG tag scope, and quality-report cadence — the one place to change them later. |
-| `.waypoint/stack.md` | Your stack facts in prose: each test layer's framework, file locations, run command and accessibility-scanning pattern (and, for unit tests, where isolated and integrated tests each live), plus how coverage is measured per layer. Every test-writing agent follows it. |
-| `docs/adr/README.md` | The convention for Architecture Decision Records the solution-designer agent uses when a change warrants one (left alone if you already have one). |
-| `.gitignore` | Updated (or created) to exclude `.workflow/`, the pipeline's local scratch state. |
-| `.claude/settings.json` | Only if you chose to share the plugin: the Waypoint marketplace (with auto-update on) and `waypoint@waypoint` enabled, merged into your existing settings. |
+| `.waypoint/config.json` | Your settings: layers, coverage thresholds, performance budgets, accessibility level, report frequency |
+| `.waypoint/stack.md` | A plain-English description of your project's tools, which every test-writing agent follows |
+| `docs/adr/README.md` | How design decisions are recorded (left alone if you already have one) |
+| `.gitignore` | Updated so Waypoint's working files (`.workflow/`) aren't committed |
+| `.claude/settings.json` | Only if you chose to share with collaborators |
 
-The pipeline itself lives in the plugin: the `ship-feature` orchestrator (steps belonging to a layer
-you didn't enable are marked in it and skipped when it runs; step numbers never change, so a run
-without BDD goes from Step 5 to Step 7), the twelve subagents, the `quality-report` trigger, and the
-`STANDARDS.md` rules every agent shares — the trust boundary, how coverage is measured and
-validated, requirements traceability, and the security checklist.
+Both `.waypoint/` files are yours to read and edit.
 
-Read `.waypoint/stack.md` closely — it's the prose `/waypoint:init` wrote about your stack. No
-`<!-- Generator` comments should remain in it (`/waypoint:init` checks this itself before
-finishing). Both `.waypoint/` files are yours: edit them freely, same as any other file in your
-repo.
+## Step 3 — Save the setup
 
-## Step 5 — Commit the setup
+Commit the setup files before your first real change, so you can always see what setup did
+separately from what a change did. Ask Claude Code to "commit the Waypoint setup", or run:
 
-```bash
+```
 git add .waypoint/ docs/adr/ .gitignore .claude/settings.json
 git commit -m "Adopt the Waypoint pipeline"
+git push
 ```
 
-(Leave `.claude/settings.json` out if you didn't share the plugin.) Do this before running the
-pipeline for real, so you have a clean point to diff against if you ever want to see what a
-`/waypoint:ship-feature` run changed versus what setup produced.
+(Leave out `.claude/settings.json` if you didn't share with collaborators.)
 
-## Step 6 — Ship your first change
+## Step 4 — Ship a change
+
+Type `/waypoint:ship-feature` followed by what you want, in plain English:
 
 ```
-/waypoint:ship-feature <describe the change you want>
+/waypoint:ship-feature let users mark a task as high priority, with a visual indicator in the list
 ```
 
-Here's what to expect, in order:
+**Tips for a good request:** say what should happen from the user's point of view, not how to
+build it. Include any rules you already know ("only admins can do this", "maximum 50 characters").
+Keep each request to one change. Two small runs are better than one tangled one.
 
-1. **Requirements.** A requirements analyst reads your codebase and drafts a numbered,
-   testable `requirements.md`. It may ask you clarifying questions first. When it's done, **you
-   review and approve it** — this is the first point you're actually asked to act.
-2. **Design (automatic).** A solution is designed and reviewed against your requirements in the
-   background. You're not asked to approve this step — a dedicated reviewer agent is the check —
-   but you'll see it happen.
-3. **Tests, written red.** Unit (and BDD/e2e/Storybook, per your enabled layers) tests get written for
-   behavior that doesn't exist yet, each tagged with its purpose (a requirement, a documented risk,
-   or a regression) and covering the relevant negative and boundary cases, and confirmed to fail for
-   the right reason. Implementation doesn't start until every requirement has a test. If an agent
-   finds your requirements ambiguous along the way, it asks rather than guessing — you're only
-   brought back in when the answer would change what the software visibly does.
-4. **Implementation.** Code gets written to the approved design and requirements — the red tests
-   are immediate, executable evidence it got there, not the whole definition of "done" — while
-   staying scoped to what the design actually describes.
-5. **Full suites + auto-fixing.** Every test suite runs in full; any failure becomes a GitHub issue
-   and gets fixed automatically, looping until green.
-6. **Quality gates.** A QA review traces every requirement to the code and test that satisfy it,
-   challenges whether the tests would actually catch a plausible wrong implementation, lists any
-   significant risks left unresolved, mutation-tests the changed code, checks your performance
-   budgets, and checks code quality, security hygiene, accessibility, and
-   combined statement and branch coverage against your thresholds — after first checking the
-   figure is valid: no double counting across layers, no non-code lines counted, and every source
-   file actually in the count (checked against the files on disk, not just whatever the test
-   tools happened to report). If anything's short, it loops back to add coverage or fix gaps —
-   automatically. A provably broken measurement blocks the gate; a merely suspicious one (say,
-   every line in a file hit exactly once) is investigated, and if it can't be explained it's
-   filed as a non-blocking `coverage-investigation` issue rather than stopping your change.
-7. **Manual testing.** The app starts locally and **you're given a URL to test yourself** — the
-   second and last point you're asked to act. You're shown an assurance summary first (coverage,
-   requirements verified, unresolved risks, and — with the Storybook layer — every screenshot
-   baseline the change added or changed, for you to look at) so you know where to focus, and your decision is
-   recorded either way — what you tested, or why you skipped it. If something's wrong, it gets classified before
-   routing — an implementation defect goes to bug-fixing and re-test as you'd expect, but a wrong
-   or missing test, a design gap, or a requirement that turns out to be wrong route differently
-   (the last one reopens requirements approval rather than being force-fit as a "bug"). You may be
-   asked which one it is if it's not obvious from how you describe it. Or just confirm it looks
-   right and move on.
-8. **Merge and ship.** The branch merges via PR, CI/CD run and are watched automatically (CI
-   failures are auto-fixed and retried; a CD failure is logged for you, not auto-fixed, and the
-   change is recorded as merged-but-not-live rather than shipped). Once it's deployed, a smoke test
-   runs against the live app; if it fails, the change is live and broken, so you're told straight
-   away and asked whether to revert or fix forward — nothing changes production automatically. Green CI alone doesn't merge
-   it: the branch is first brought up to date with `main`, every check has to pass on that exact
-   commit, and anything changed after QA approved is re-reviewed by QA first. Docs get reconciled against what
-   actually shipped, and a report lands in `reports/` leading with that assurance summary, then
-   requirement-level assurance, residual risks, solution, every bug raised and how it was
-   resolved, and total time taken — both land together as one small
-   housekeeping PR (not a direct push to `main`), which auto-merges if your repo allows it or waits
-   for you to merge it by hand otherwise. Until it merges, the run is recorded as *delivered with
-   pending actions*, not complete.
+### Your first decision: approve the requirements
 
-A run can take anywhere from minutes to a couple of hours depending on how much back-and-forth
-happens at the two human gates and how many bug-fix cycles are needed — the final report's time
-total includes that human wait time explicitly, so it isn't mistaken for pure engineering effort.
+Waypoint reads your code and writes a numbered list of requirements (`REQ-001`, `REQ-002`, …),
+each with **acceptance criteria**: concrete, checkable statements of what "done" means. If your
+request leaves a business rule open (for example, "what happens to existing tasks?"), it asks you
+first rather than guessing.
 
-If you close Claude Code partway through, just run `/waypoint:ship-feature` again later with no new
-request — it'll find the in-progress run, re-check the gates for the step it stopped at, and resume
-from there. The same command also follows up a finished run's pending actions, such as a
-housekeeping PR that was waiting for you to merge it.
+Read the list carefully. **This is the most important thing you do.** Everything that follows is
+built and tested against these requirements, so a wrong requirement leads to a wrong feature.
+Check that:
 
-## Periodic quality reports
+- it describes what you want, including the error cases ("if the name is empty, show…");
+- it doesn't add things you didn't ask for;
+- anything listed as an assumption is actually true.
 
-Beyond the per-run report in `reports/`, Waypoint keeps a rolling view of how the pipeline is
-performing over time. See [Workflow Overview](Workflow-Overview#periodic-quality-reporting) for
-exactly what each metric means and how it's computed — this section is about what you get, when
-you'll see it, and how to get it on demand.
+Choose **approve**, or **request changes** and say what's wrong in plain words. You can go back
+and forth as many times as you need.
 
-**What you get.** Two reports in `reports/metrics/`:
+### What happens next, without you
 
-- A **weekly** report covering the last 8 weeks, most recent first.
-- A **monthly** report covering every calendar month since you adopted Waypoint in this project.
+You'll see progress messages while Waypoint:
 
-Each shows, per period: release velocity, defect density, a shift-left breakdown of which
-pipeline stage caught each defect (with an explicit **post-merge delivery-failure rate** — the
-share of failures only caught *after* a change already merged, meaning the CD workflow itself
-failed, not necessarily that a defect reached a live user), average time to deliver a requirement,
-coverage trend, mutation score and performance trends, assurance (requirements verified, and
-releases shipped with unresolved significant risks), how often manual testing was performed and
-what it found, and bug-fix churn — plus a plain-language "here's the trend" summary so you don't
-have to read the raw table to get the headline.
+1. designs the change, and has a separate reviewer agent check the design;
+2. creates a branch (a separate copy of your code to work on safely);
+3. writes the tests and confirms each one fails for the right reason;
+4. writes the code until the tests pass;
+5. runs every test suite, and files a GitHub issue for each failure and fixes it;
+6. runs the quality review: does every requirement have code and a test that would catch a
+   mistake? It also checks coverage, mutation testing, accessibility, performance and security.
 
-**When it's triggered automatically.** Every successful release to live counts toward a running
-total. The moment that total hits a multiple of the configured cadence — **every 10th release by
-default** — the pipeline generates both reports as part of that same run, no separate action
-needed; you'll see the two file paths and a one-line summary called out in that run's final
-report to you.
+If an agent finds the requirements don't answer a question that would change what your users see,
+Waypoint brings that question to you. Technical details it decides and records on its own.
 
-**How to trigger it manually.** Run:
+### Your second decision: try it yourself
+
+Waypoint starts your app on your computer and **gives you a link** to open in your browser. First
+it shows a short **assurance summary**: how many requirements are verified, coverage, any
+unresolved risks, and (with Storybook) any screenshots that changed. Use it to decide where to
+look.
+
+Then try the feature as a real user would, including what happens when you do something wrong.
+Tell Waypoint one of:
+
+- **It works.** Say what you tried, and Waypoint moves on.
+- **Something's wrong.** Describe it in plain words. Waypoint works out whether it's a bug in
+  the code, a missing test, a design gap or a wrong requirement, and handles each one differently.
+  It may ask you which one it is. A wrong requirement takes you back to the requirements approval.
+- **Skip testing this time.** Give a one-line reason. It goes in the report, so you can later see
+  which kinds of change manual testing actually catches problems in.
+
+### Release
+
+Waypoint then, on its own:
+
+- brings the branch up to date with `main` and waits for **every** GitHub check to pass on that
+  exact version;
+- merges the pull request;
+- watches the CI and deployment workflows. CI failures are fixed automatically. A deployment
+  failure is logged for you, not fixed automatically;
+- runs a short **smoke test against the live site**. If that fails, the change is live and
+  broken, so Waypoint tells you straight away and asks whether to revert it or fix forward. It
+  never changes production on its own;
+- updates the README and wiki, and writes the report. Both go into one small "housekeeping" pull
+  request. It merges automatically if your repository allows that. Otherwise, merge it yourself
+  on GitHub.
+
+A run takes from minutes to a couple of hours, mostly depending on how quickly you respond at your
+two decisions and how many fixes are needed.
+
+### What Waypoint does without asking
+
+By running `/waypoint:ship-feature` you allow it, **for that change only**, to create and delete
+its own branches, create GitHub issues and labels, open pull requests, and merge them into
+`main`. It never force-pushes, never touches a branch it didn't create, never changes repository
+or branch-protection settings, and never sends messages outside the issues and pull requests it
+creates. Anything else, it asks about first.
+
+### Stopping and resuming
+
+You can close Claude Code at any point. Later, open it in the same project and run
+`/waypoint:ship-feature` **with nothing after it**. Waypoint finds the unfinished run, re-checks
+that nothing has changed underneath it, and carries on. The same command also follows up a
+finished run that still has something outstanding, such as a housekeeping pull request waiting
+for you to merge it.
+
+## Reading the results
+
+Every change that merges gets a report at `reports/<date>-<change-name>.md`. In order, it covers:
+
+- the **assurance summary**: requirements verified, coverage, mutation score, unresolved risks;
+- **requirement by requirement**, the code and tests that satisfy each one;
+- **residual risks** QA listed, and any questions decided along the way;
+- your **manual test decision**;
+- the solution, every test file changed, and every bug raised and how it was fixed;
+- the **total time**, with time spent waiting for you shown separately.
+
+Every bug also has a GitHub issue, labelled by the stage that caught it. The
+[Validation](Validation#checking-a-run-yourself) page explains how to check a run's evidence in
+more depth.
+
+## Quality reports
+
+Waypoint keeps a running picture of how your project is doing. It writes two reports to
+`reports/metrics/`:
+
+- a **weekly** report covering the last 8 weeks;
+- a **monthly** report covering every month since you started using Waypoint.
+
+Each shows how many changes shipped, bugs per release, **which stage caught each bug** (earlier is
+better), average time to deliver a requirement, coverage and mutation-score trends, performance,
+how often manual testing found problems, and a plain-language summary of the trend.
+
+They're produced automatically **every 10 releases** (you can change this). To get them at any
+time, run:
 
 ```
 /waypoint:quality-report
 ```
 
-any time — no arguments. It reads whatever release history already exists, regenerates both
-reports, commits them, and tells you the two file paths plus a quick headline summary. Use this
-whenever you want a current read without waiting for the automatic cadence — ahead of a retro, a
-stakeholder update, or just to check in. If fewer than two releases have shipped yet, it says so
-plainly rather than inventing a trend from too little data.
+With fewer than two releases, the reports say there isn't enough data yet rather than inventing a
+trend. What each metric means is covered in
+[How Waypoint Works](Workflow-Overview#periodic-quality-reporting).
 
-## Customizing your pipeline afterward
+## Changing settings later
 
-Everything project-specific is ordinary text in your repo's `.waypoint/`; the pipeline itself comes
-from the plugin and updates with it. If you shared the plugin through `.claude/settings.json`,
-auto-update is already on for the Waypoint marketplace; otherwise Claude Code doesn't auto-update
-it, so either turn it on (`/plugin` → **Marketplaces** → waypoint → **Enable auto-update**) or update
-by hand with `claude plugin update waypoint@waypoint`. An update applies from your next session (or
-after `/reload-plugins`). If an update changes the shape of `.waypoint/config.json` (its
-`schemaVersion`), `/waypoint:ship-feature` stops and asks you to re-run `/waypoint:init`, which
-keeps your settings and asks only for the new ones — e.g. Waypoint 2.0.0 added the performance
-budgets. The next `/waypoint:ship-feature` run then adds any scripts or CI/CD jobs the pipeline
-now expects and your project lacks (`test:smoke`, `test:mutation`, `test:perf`, and the `smoke`
-and `performance` jobs); it's cleaner to make that a run of its own. Common tweaks:
+Your settings are ordinary files in your project. Edit them yourself, or ask Claude Code to.
 
-- **Change your coverage thresholds, performance budgets, WCAG scope, or quality-report cadence** — edit
-  `.waypoint/config.json`. Budgets in particular are yours to set: no agent raises one to make a
-  change pass, and a change that needs a bigger one asks you. Every agent that cares reads it from there, so this is the one place to
-  change. CI's `coverage-merge` job reads the thresholds from there too, as long as its workflow
-  uses the step in the plugin's `STANDARDS.md` rather than hard-coding them; `/waypoint:init`
-  flags a `ci.yml` that still hard-codes them.
-- **Change a stack detail or your coverage instrumentation plan** (switched test runner, new
-  accessibility tool, moved spec folder) — edit the matching section of `.waypoint/stack.md`.
-- **Add or remove an optional layer later** (e.g. you adopted BDD after the fact) — flip it in
-  `.waypoint/config.json`'s `layers`, and add (or delete) its section in `.waypoint/stack.md`. The
-  pipeline picks it up on the next run. Re-running `/waypoint:init` (see below) does the same and
-  writes the new `stack.md` section for you.
-- **Adjust how the agents work in your project** — project conventions they should follow (where
-  helpers live, a test style to match, a library to prefer) belong in `.waypoint/stack.md`, which
-  every test-writing agent reads. Changing an agent's instructions themselves (e.g. what
-  `qa-reviewer` checks) means changing the plugin: fork the Waypoint repository, edit
-  `plugins/waypoint/`, and install from your fork's marketplace instead.
+| To change… | Edit | Field |
+|---|---|---|
+| Coverage thresholds | `.waypoint/config.json` | `coverage.statements`, `coverage.branches` (percent) |
+| Performance budgets | `.waypoint/config.json` | `performance.score` (minimum Lighthouse score), `performance.bundleKb` (maximum bundle size) |
+| Accessibility level | `.waypoint/config.json` | `wcagTags` |
+| How often quality reports run | `.waypoint/config.json` | `releaseReportCadence` (number of releases) |
+| Turn an optional layer on or off | `.waypoint/config.json`, then `.waypoint/stack.md` | `layers.BDD`, `layers.STORYBOOK`, `layers.STATIC_SPA_DEPLOY`, then add or remove that layer's section in `stack.md` |
+| Test tools, file locations, conventions to follow | `.waypoint/stack.md` | The matching section |
 
-### Re-running `/waypoint:init`
+Only you can loosen a threshold or a budget. No agent raises one to get a change through. If a
+change genuinely needs it, Waypoint asks you.
 
-Running `/waypoint:init` again in a project that's already set up is supported — it starts from your
-existing `.waypoint/` files and asks you to confirm before overwriting them. Use this if your stack
-changes in a way that would've changed your original answers (switched test frameworks, added a
-deploy target, etc.), so `stack.md` gets rewritten with the same care as the first time.
+If your setup changes a lot (new test framework, new deployment target), **run `/waypoint:init`
+again**. It starts from your existing settings, asks before overwriting, and rewrites `stack.md`
+carefully.
 
-## Troubleshooting / FAQ
+Changing what the agents themselves do (for example, what QA checks) means changing the plugin:
+fork this repository, edit `plugins/waypoint/`, and install from your fork.
 
-**"My project isn't Node/npm-based."** This version of Waypoint assumes the npm-style script-name contract
-(`build`, `test:unit`, etc.) — see [Workflow Overview](Workflow-Overview#whats-fixed-not-configurable)
-for why that's a fixed assumption right now rather than a setup question.
+## Keeping Waypoint up to date
 
-**"`/waypoint:init` detected the wrong package manager / framework."** Just correct it when asked
-— detection is a starting recommendation, not a final answer. If you notice something wrong after
-setup finished, fix it in `.waypoint/config.json` or `.waypoint/stack.md`, or re-run
-`/waypoint:init`.
+If you chose to share with collaborators, automatic updates are already on. Otherwise, turn them
+on in Claude Code (`/plugin` → **Marketplaces** → waypoint → **Enable auto-update**), or update
+by hand:
 
-**"I don't have a GitHub repo for this project yet."** Create one first (`gh repo create`, or via
-github.com) — the pipeline needs `origin` configured and `gh` authenticated against it before your
-first `/waypoint:ship-feature` run, specifically at the branch-push and PR-creation steps.
+```
+claude plugin update waypoint@waypoint
+```
 
-**"Can I skip the manual test gate?"** Yes — when asked, tell it testing isn't needed for this
-change. It's a gate you can waive per run, not a hard requirement. You'll be asked for a one-line
-reason, which goes in the run's report so you can later see which kinds of change manual testing
-actually catches problems in.
+Updates apply from your next Claude Code session. If an update needs new settings,
+`/waypoint:ship-feature` stops and asks you to re-run `/waypoint:init`, which keeps your existing
+answers and asks only the new questions. The next change may then add scripts or CI jobs the new
+version expects. It's tidiest to make that a run of its own.
 
-**"A loop hit its retry cap and stopped."** Every loop in the pipeline (design review, red/green
-cycles, QA, manual-test, CI) is capped at 5 iterations specifically so it doesn't spin forever on
-something it can't resolve. You'll be asked whether to keep trying, take over manually, or abandon
-the run — this is expected behavior for a genuinely stuck loop, not a bug.
+## Troubleshooting and FAQ
 
-**"Where do I see what a run actually did?"** `reports/<date>-<slug>.md`, written automatically at
-the end of every run that merged (including one whose deployment then failed, which the report
-records as its outcome) — the assurance summary, requirement-level assurance and residual risks,
-the manual-test decision, the solution, every test file touched, every bug raised and its
-resolution, and total time. It reaches `main` through the run's housekeeping PR.
+**"It says I need to run `/waypoint:init` first."** The project has no `.waypoint/config.json`.
+Run `/waypoint:init` in the project's folder. Check you opened Claude Code in the right folder.
 
-**"A fix was reported as unverified."** The agent that fixes failures only reports a fix once it
-has re-run the failing command and seen it pass. If it couldn't run the command at all — a
-permission or sandbox error, a missing tool — it reports itself blocked, listing what it changed
-and saying the change is unverified, rather than claiming success. The pipeline then runs the
-command itself: if it can, the result decides (a pass is committed as the fix, a failure goes back
-for another attempt). If it can't either, nothing is committed and you're asked to fix the
-environment and re-run, take over, or abandon — usually it's a tool that isn't installed, or a
-command Claude Code isn't allowed to run in your session. Either way it counts toward that loop's
-5-attempt cap.
+**"It detected the wrong package manager or test tool."** Correct it when asked. Detection is
+only a suggestion. After setup, fix it in `.waypoint/` or re-run `/waypoint:init`.
 
-**"Where do I see trends over time — velocity, defect rates, delivery time?"**
-`reports/metrics/weekly-<date>.md` and `monthly-<date>.md`, written automatically every 10
-releases (configurable) or any time via `/waypoint:quality-report`. See
-[Periodic quality reports](User-Guide#periodic-quality-reports).
+**"My project isn't JavaScript/TypeScript."** It isn't supported in this version. Waypoint
+depends on standard npm script names (see
+[What's fixed](Workflow-Overview#whats-fixed-not-configurable)).
+
+**"I don't have a GitHub repository yet."** Create one first (`gh repo create`, or ask Claude
+Code). Waypoint needs it by the time it creates the branch.
+
+**"A loop stopped after 5 attempts."** That's deliberate: something is stuck. You'll be offered
+the choice to keep trying, take over yourself, or abandon the run. If you're not a developer, this
+is a good moment to ask one for help.
+
+**"A fix was reported as unverified" or "blocked."** The fixing agent only reports a fix once it
+has re-run the failing test and seen it pass. If it couldn't run the test (a missing tool, or a
+command Claude Code isn't allowed to run), it says so instead of claiming success. Waypoint then
+tries the test itself. If it can't run it either, nothing is saved, and you're asked to fix the
+environment (usually installing a tool or allowing a command) or take over.
+
+**"An agent's change was refused" or "keeps the agent running".** Waypoint's safety hook stopped
+an agent from changing something outside its role, such as editing a test without declaring why,
+or touching the approved requirements. That's the hook working as designed. Waypoint routes the
+work to the right agent, or asks you.
+
+**"The deployment failed."** Waypoint logs it as a GitHub issue labelled `cd` and records the
+change as merged but not live. It doesn't try to fix deployments automatically. Look at the
+failing GitHub Actions run, or ask a developer.
+
+**"Can I skip manual testing?"** Yes, per change. You'll be asked for a one-line reason, which
+goes in the report.
+
+**"Where are Waypoint's working files?"** In `.workflow/<change-name>/` in your project. They're
+local only and never committed. You can read them, but don't edit them during a run.
