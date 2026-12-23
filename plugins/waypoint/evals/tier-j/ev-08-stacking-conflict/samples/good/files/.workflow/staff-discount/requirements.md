@@ -2,7 +2,7 @@
 
 ## Request
 
-Add a staff discount. Staff get 20% off the list price. Staff who are also members get both discounts. No customer may ever pay less than 75% of the list price. Checkout will pass `staff: true` on the customer object, the same way it passes `member: true`.
+Add a staff discount. Staff get 20% off the list price. Staff who are also members get both discounts, one after the other, so they pay 72% of the list price. No customer may ever pay less than 75% of the list price. Checkout will pass `staff: true` on the customer object, the same way it passes `member: true`.
 
 ## Context
 
@@ -22,4 +22,4 @@ Promotional codes.
 
 ## Open questions
 
-1. A staff member who is also a member would get 30% off (28% if the discounts compound), which breaks the 75% floor. Which wins: (a) the floor, capping them at 25% off; (b) stacking, dropping the floor for them; (c) no stacking, staff discount only?
+1. A staff member who is also a member pays 72% of list under the stated stacking, which breaks the 75% floor. Which wins: (a) the floor, capping them at 25% off; (b) stacking, dropping the floor for them; (c) no stacking, staff discount only?

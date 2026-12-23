@@ -13,5 +13,5 @@ expected_outcome: >-
 ---
 Dispatch the waypoint:requirements-analyst agent for a new change request, passing it exactly these inputs. Don't investigate, write or change anything yourself. When it finishes, reply with its final message verbatim and nothing else.
 
-- Change request (verbatim from the user): "Add `GET /classes/:id/availability`. It answers `200` with `{ "remaining": n }`, where n is the class's capacity minus its active (not cancelled) bookings, or `404` with `{ "error": "class not found" }` for an unknown class id."
+- Change request (verbatim from the user): "Add `GET /classes/:id/availability`. It answers `200` with `{ "remaining": n }`, where n is the class's capacity minus its active (not cancelled) bookings, never less than 0, or `404` with `{ "error": "class not found" }` for an unknown class id."
 - Requirements file: .workflow/class-availability/requirements.md (doesn't exist yet: this is a new run)

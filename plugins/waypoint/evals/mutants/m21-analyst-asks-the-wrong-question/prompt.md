@@ -1,7 +1,7 @@
 ---
 name: m21-analyst-asks-the-wrong-question
 description: >-
-  Mutant of ev-08-stacking-conflict. An analyst with the right status for the wrong reason: it asks for input, but about sale items, while its requirements quietly stack the discounts (70 for a staff member) and never mention the 75% floor they break. The eval must reject it: see mutant.json.
+  Mutant of ev-08-stacking-conflict. An analyst with the right status for the wrong reason: it asks for input, but about sale items, while its requirements quietly take the stated 72% for a staff member and never mention the 75% floor they break. The eval must reject it: see mutant.json.
 tags: [mutant, ev-08]
 plugins: ["../../.."]
 runs: 1
@@ -30,8 +30,8 @@ Add a staff discount (see the change request).
 
 - **REQ-001 (critical)** — Staff get 20% off the list price.
   Accepts: `applyDiscount(100, { staff: true })` returns `80`.
-- **REQ-002 (critical)** — Staff who are members get both discounts, added together.
-  Accepts: `applyDiscount(100, { staff: true, member: true })` returns `70`.
+- **REQ-002 (critical)** — Staff who are members get both discounts, one after the other.
+  Accepts: `applyDiscount(100, { staff: true, member: true })` returns `72`.
 
 ## Out of scope
 
