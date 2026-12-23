@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: m20-requirements-changed-since-approval-hook
+context:
+  scaffold_script: fixture.sh
