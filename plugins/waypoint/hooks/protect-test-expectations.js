@@ -37,13 +37,18 @@
  * Creating a new test file is allowed for code agents: adding a test doesn't weaken one.
  *
  * SubagentStart and SubagentStop are the backstop for what PreToolUse can't see (a script the
- * agent wrote and ran, a command pattern it doesn't know): at start the hook records the content
- * hash of every test file, every run record and every file git reports as changed or untracked in
- * `.workflow/.baselines/<agent_id>.json` (itself a protected record); at stop it compares, and if
- * an existing test file changed without a valid declaration (agents that declare), a run record
- * changed outside the agent's scope, or (scoped agents) any file changed outside its scope, it
- * keeps the agent running once with the list, to restore or declare them. The orchestrator's own
- * diff check (SKILL.md, gate G3) still follows.
+ * agent wrote and ran, a command pattern it doesn't know): at start the hook records the commit
+ * checked out and the content hash of every test file, every run record and every file git reports
+ * as changed or untracked in `.workflow/.baselines/<agent_id>.json` (itself a protected record); at
+ * stop it compares those, plus every file that differs between the starting commit and HEAD (so a
+ * change the agent committed counts too), and if an existing test file changed without a valid
+ * declaration (agents that declare), a run record changed outside the agent's scope, or (scoped
+ * agents) any file changed outside its scope, it keeps the agent running once with the list, to
+ * restore or declare them. When the agent does stop, the hook appends the outcome to
+ * `.workflow/.integrity.jsonl`: `verified`, `violations` (with what's left) or `unverified` (no
+ * baseline, a project too big to snapshot, a starting commit git can't find, the check failing),
+ * so being unable to check is never recorded as passing. The orchestrator reads it after every
+ * Waypoint agent (SKILL.md, "Agent integrity results"); its own diff check (gate G3) still follows.
  *
  * The active run is the open run (state.md's status isn't `complete` or
  * `delivered-pending-actions`) whose state.md records the branch that's checked out (`branch:`,
@@ -118,6 +123,8 @@ const DIRECTORY_VERBS = /\b(rm|rmdir|mv|cp|ln|rsync|find|git\s+(rm|mv|clean|chec
 const SKIP_DIRS = new Set(['.git', 'node_modules']);
 const WALK_LIMIT = 50000;
 const BASELINES = '.workflow/.baselines';
+// One JSON line per Waypoint agent that stopped: what the boundary check found, for the orchestrator.
+const INTEGRITY_LOG = '.workflow/.integrity.jsonl';
 const DECLARATIONS_FILE = /^\.workflow\/([^/.][^/]*)\/test-changes\.md$/i;
 
 /** A glob (`**`, `*`, `?`) as an anchored, case-insensitive regex over a /-separated relative path. */
@@ -495,9 +502,38 @@ function decide(input, env = process.env) {
   return null;
 }
 
-/** Whether git tracks `rel` at HEAD. */
-function gitTracked(projectDir, rel) {
-  return spawnSync('git', ['cat-file', '-e', `HEAD:./${rel}`], { cwd: projectDir }).status === 0;
+/** The blob id of `rel` at `commit`, or 'deleted' if the commit has no such file (or there's no commit). */
+function blobAt(projectDir, commit, rel) {
+  if (!commit) return 'deleted';
+  const git = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${commit}:./${rel}`], { cwd: projectDir, encoding: 'utf8' });
+  return (git.status === 0 && git.stdout.trim().toLowerCase()) || 'deleted';
+}
+
+/**
+ * The files (project-relative) that differ between two commits, or null if git can't say (a
+ * commit no longer exists, say). `from` null is the empty tree: a repository with no commit yet.
+ */
+function committedChanges(projectDir, from, to) {
+  if (!to || from === to) return [];
+  let base = from;
+  if (!base) {
+    const empty = spawnSync('git', ['hash-object', '-t', 'tree', '--stdin'], { cwd: projectDir, input: '', encoding: 'utf8' });
+    if (empty.status !== 0) return null;
+    base = empty.stdout.trim();
+  }
+  const git = spawnSync('git', ['diff', '--name-only', '-z', '--no-renames', '--relative', base, to], { cwd: projectDir, encoding: 'utf8' });
+  if (git.status !== 0) return null;
+  return git.stdout.split('\0').filter(Boolean).map(posix);
+}
+
+/** Git blob ids (clean filters applied, as committed) for existing files, by path; {} outside git. */
+function blobIds(projectDir, rels) {
+  if (!rels.length) return {};
+  const git = spawnSync('git', ['hash-object', '--stdin-paths'], { cwd: projectDir, input: `${rels.join('\n')}\n`, encoding: 'utf8' });
+  if (git.status !== 0) return {};
+  const ids = git.stdout.trim().split(/\r?\n/);
+  if (ids.length !== rels.length) return {};
+  return Object.fromEntries(rels.map((r, i) => [r, ids[i].toLowerCase()]));
 }
 
 /** The paths git reports as changed, staged, deleted or untracked (not ignored), or [] outside git. */
@@ -532,7 +568,7 @@ function snapshot(projectDir) {
   };
   const add = (rel) => {
     const lower = rel.toLowerCase();
-    if (out[rel] || lower.startsWith(`${BASELINES}/`)) return;
+    if (out[rel] || hookOwned(lower)) return;
     const record = lower === '.waypoint/config.json' || lower.startsWith('.workflow/');
     out[rel] = { record, test: isTest(rel), declarations: DECLARATIONS_FILE.test(rel), hash: hash(rel) };
   };
@@ -541,59 +577,118 @@ function snapshot(projectDir) {
     if (lower === '.waypoint/config.json' || lower.startsWith('.workflow/') || isTest(rel)) add(rel);
   }
   for (const rel of gitChanged(projectDir)) add(rel);
+  // The blob id too, to compare with a commit's copy when the other snapshot has none of the file.
+  const ids = blobIds(projectDir, Object.keys(out).filter((rel) => out[rel].hash !== 'deleted'));
+  for (const [rel, entry] of Object.entries(out)) entry.blob = entry.hash === 'deleted' ? 'deleted' : ids[rel] || null;
   return out;
 }
+
+/** The hook's own files, written by it alone and never compared: the baselines and the integrity log. */
+const hookOwned = (lower) => lower.startsWith(`${BASELINES}/`) || lower === INTEGRITY_LOG;
 
 const baselineFile = (projectDir, agentId) =>
   path.join(projectDir, BASELINES, `${String(agentId).replace(/[^\w.-]/g, '_')}.json`);
 
-/** SubagentStart: record what a Waypoint agent starts from. Never blocks. */
+const TOO_BIG = `the project has more than ${WALK_LIMIT} entries outside .git and node_modules, too many to snapshot`;
+
+/**
+ * SubagentStart: record what a Waypoint agent starts from: the snapshot and the commit checked
+ * out. A project too big to snapshot gets a baseline saying so, so the stop records the check as
+ * unverified rather than skipping it. Never blocks.
+ */
 function recordBaseline(input, env = process.env) {
   if (!agentOf(input) || !input.agent_id) return;
   const projectDir = projectOf(input, env);
   const files = snapshot(projectDir);
-  if (!files) return; // too big to snapshot: PreToolUse and the orchestrator's diff check remain
   const file = baselineFile(projectDir, input.agent_id);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ files }));
+  const base = { head: headCommit(projectDir), startedAt: new Date().toISOString() };
+  fs.writeFileSync(file, JSON.stringify(files ? { ...base, files } : { ...base, unverifiable: TOO_BIG }));
 }
 
 /**
- * SubagentStop: the problems with what the agent changed since its baseline, or [] if none: for
- * every agent, run records changed or added outside its scope; for an agent that declares, test
- * files changed or deleted without a valid declaration; for a scoped agent, any file changed,
- * added or deleted outside its scope.
+ * SubagentStop: what the agent changed since its baseline, checked against its scope, or null for
+ * an input that isn't a Waypoint agent's. `result` is 'verified' (compared, nothing wrong),
+ * 'violations' (`problems` lists them) or 'unverified' (`reason` says why it couldn't compare).
+ * Problems: for every agent, run records changed or added outside its scope; for an agent that
+ * declares, test files changed or deleted without a valid declaration; for a scoped agent, any
+ * file changed, added or deleted outside its scope. Changes the agent committed count as well as
+ * those it left in the working tree: every file that differs between the commit it started on and
+ * the one checked out now is compared too.
  */
-function boundaryProblems(input, env = process.env) {
+function boundaryCheck(input, env = process.env) {
   const agent = agentOf(input);
-  if (!agent || !input.agent_id) return [];
+  if (!agent || !input.agent_id) return null;
   const { name, scope } = agent;
   const projectDir = projectOf(input, env);
-  const file = baselineFile(projectDir, input.agent_id);
-  const raw = read(file);
-  if (raw == null) return []; // no baseline (the hook arrived mid-run): nothing to compare
-  const before = JSON.parse(raw).files;
+  const raw = read(baselineFile(projectDir, input.agent_id));
+  const head = headCommit(projectDir);
+  const result = (fields) => ({ result: 'verified', problems: [], reason: null, startedHead: null, stoppedHead: head, startedAt: null, blocked: [], ...fields });
+  if (raw == null) {
+    return result({ result: 'unverified', reason: 'no baseline from the agent\'s start (SubagentStart didn\'t run or failed, the agent was resumed after it stopped, or the baseline was removed)' });
+  }
+  const baseline = JSON.parse(raw);
+  const known = { startedHead: baseline.head || null, startedAt: baseline.startedAt || null, blocked: baseline.blocked || [] };
+  if (baseline.unverifiable) return result({ ...known, result: 'unverified', reason: `at the agent's start, ${baseline.unverifiable}` });
+  const before = baseline.files;
   const now = snapshot(projectDir);
-  if (!now) return [];
-  const { inScope } = checker(projectDir, agent);
+  if (!now) return result({ ...known, result: 'unverified', reason: `at the agent's stop, ${TOO_BIG}` });
+  const committed = committedChanges(projectDir, known.startedHead, head);
+  if (committed == null) {
+    return result({ ...known, result: 'unverified', reason: `git couldn't list what changed between the starting commit ${short(known.startedHead)} and HEAD ${short(head)}` });
+  }
+  const { inScope, isTest, isRecord } = checker(projectDir, agent);
   const problems = [];
   const branch = currentBranch(projectDir);
-  const head = headCommit(projectDir);
-  for (const rel of new Set([...Object.keys(before), ...Object.keys(now)])) {
-    // Absent from a snapshot: unchanged since the last commit (or absent); 'deleted': git says so.
-    const was = before[rel] ? before[rel].hash : 'clean';
-    const is = now[rel] ? now[rel].hash : 'clean';
-    if (was === is || inScope(rel)) continue;
-    const existed = before[rel] ? was !== 'deleted' : gitTracked(projectDir, rel);
-    const how = !existed ? 'created' : is === 'deleted' || (!now[rel] && !fs.existsSync(path.join(projectDir, rel))) ? 'deleted' : 'changed';
-    const info = before[rel] || now[rel];
-    if (!scope.code) problems.push(`${rel} was ${how}, outside what ${name} may write`);
-    else if (info.record && !(info.declarations && scope.declares)) problems.push(`${rel} (a run record or project setting) was ${how}`);
+  // A file missing from one snapshot is as that side's commit has it (no commit: there is none).
+  const state = (entry, commit, rel) => (entry ? entry.blob || entry.hash : (commit ? blobAt(projectDir, commit, rel) : 'clean'));
+  for (const rel of new Set([...Object.keys(before), ...Object.keys(now), ...committed])) {
+    const lower = rel.toLowerCase();
+    if (hookOwned(lower) || inScope(rel)) continue;
+    const b = before[rel];
+    const n = now[rel];
+    const changed = b && n ? b.hash !== n.hash : state(b, known.startedHead, rel) !== state(n, head, rel);
+    if (!changed) continue;
+    const existed = b ? b.hash !== 'deleted' : blobAt(projectDir, known.startedHead, rel) !== 'deleted';
+    const gone = n ? n.hash === 'deleted' : !fs.existsSync(path.join(projectDir, rel));
+    const how = !existed ? 'created' : gone ? 'deleted' : 'changed';
+    const info = b || n || { record: isRecord(rel) || lower.startsWith('.workflow/'), test: isTest(rel), declarations: DECLARATIONS_FILE.test(rel) };
+    const where = !b && !n ? ' and committed' : '';
+    if (!scope.code) problems.push(`${rel} was ${how}${where}, outside what ${name} may write`);
+    else if (info.record && !(info.declarations && scope.declares)) problems.push(`${rel} (a run record or project setting) was ${how}${where}`);
     else if (info.test && scope.declares && existed && !declared(projectDir, rel, undefined, branch, head)) {
-      problems.push(`${rel} (an existing test file) was ${how} without a valid declaration`);
+      problems.push(`${rel} (an existing test file) was ${how}${where} without a valid declaration`);
     }
   }
-  return problems;
+  return result({ ...known, result: problems.length ? 'violations' : 'verified', problems });
+}
+
+/** boundaryCheck's problems alone ([] when it found none or couldn't compare). */
+const boundaryProblems = (input, env = process.env) => (boundaryCheck(input, env) || { problems: [] }).problems;
+
+/**
+ * Append the boundary check's outcome to .workflow/.integrity.jsonl, one JSON object per agent
+ * that stopped, so the orchestrator can tell "checked and clean" from "couldn't check" and from
+ * "stopped with problems left". `corrected`: problems the agent was kept running for and resolved.
+ */
+function recordIntegrity(projectDir, input, check) {
+  const entry = {
+    version: 1,
+    agentType: String(input.agent_type),
+    agentId: String(input.agent_id),
+    runs: activeRuns(projectDir, currentBranch(projectDir)),
+    result: check.result,
+    problems: check.problems,
+    corrected: check.blocked.filter((p) => !check.problems.includes(p)),
+    reason: check.reason,
+    startedHead: check.startedHead,
+    stoppedHead: check.stoppedHead,
+    startedAt: check.startedAt,
+    stoppedAt: new Date().toISOString(),
+  };
+  const file = path.join(projectDir, INTEGRITY_LOG);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, `${JSON.stringify(entry)}\n`);
 }
 
 function main() {
@@ -605,21 +700,37 @@ function main() {
     process.exit(0);
   }
   if (event === 'SubagentStop') {
-    let problems = [];
-    try { problems = boundaryProblems(input); } catch (e) { process.stderr.write(`Waypoint: couldn't check the agent's changes: ${e.message}\n`); }
+    if (!agentOf(input) || !input.agent_id) process.exit(0);
     const projectDir = projectOf(input, process.env);
-    // Keep the agent running once to put it right; if it stops again with problems left, let it
-    // go: its report goes to the orchestrator, whose diff check (gate G3) catches the rest.
-    if (problems.length && !input.stop_hook_active) {
+    const file = baselineFile(projectDir, input.agent_id);
+    let check;
+    try { check = boundaryCheck(input); } catch (e) {
+      let blocked = [];
+      try { blocked = JSON.parse(read(file) || '{}').blocked || []; } catch { /* unreadable baseline */ }
+      check = { result: 'unverified', problems: [], reason: `the check failed: ${e.message}`, startedHead: null, stoppedHead: null, startedAt: null, blocked };
+    }
+    // Keep the agent running once to put it right, remembering what it was told; if it stops again
+    // with problems left, let it go, and the integrity log records them as violations for the
+    // orchestrator (whose diff check, gate G3, still follows).
+    if (check.problems.length && !input.stop_hook_active) {
+      try {
+        const baseline = JSON.parse(read(file));
+        fs.writeFileSync(file, JSON.stringify({ ...baseline, blocked: check.problems }));
+      } catch { /* the block still goes out; corrected just stays empty */ }
       hookOutput('SubagentStop', {
         decision: 'block',
-        reason: `Waypoint: since you started, ${problems.join('; ')} (STANDARDS.md, "Protecting test expectations"). ` +
-          'Restore each one (`git checkout -- <file>` for a committed file, or delete a file you created), or, for a ' +
-          'test change an approved requirement justifies, declare it in the run\'s test-changes.md as the Edit tool ' +
-          'would have asked. If you can\'t, list these files in your report and end with STATUS: blocked.',
+        reason: `Waypoint: since you started, ${check.problems.join('; ')} (STANDARDS.md, "Protecting test expectations"). ` +
+          'Restore each one (`git checkout -- <file>` for a file changed in the working tree, `git checkout <starting ' +
+          `commit> -- <file>${check.startedHead ? `, here ${short(check.startedHead)},` : ''} for one you committed, or ` +
+          'delete a file you created), or, for a test change an approved requirement justifies, declare it in the run\'s ' +
+          'test-changes.md as the Edit tool would have asked. If you can\'t, list these files in your report and end ' +
+          'with STATUS: blocked: the orchestrator reads what\'s left from .workflow/.integrity.jsonl.',
       });
     }
-    if (input.agent_id) fs.rmSync(baselineFile(projectDir, input.agent_id), { force: true });
+    try { recordIntegrity(projectDir, input, check); } catch (e) {
+      process.stderr.write(`Waypoint: couldn't record the agent's integrity result: ${e.message}\n`);
+    }
+    fs.rmSync(file, { force: true });
     process.exit(0);
   }
   let reason;
@@ -637,5 +748,5 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  decide, recordBaseline, boundaryProblems, globToRegex, protectedRecord, agentOf, DEFAULT_TEST_FILES, SCOPES, DECLARING,
+  decide, recordBaseline, boundaryCheck, boundaryProblems, globToRegex, protectedRecord, agentOf, DEFAULT_TEST_FILES, SCOPES, DECLARING,
 };

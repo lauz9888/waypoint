@@ -18,7 +18,7 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
 ## What you do
 
 1. Read `meta.json` for `started_at`; use the current time as the completion time. Compute total elapsed time (also as decimal hours, for the metrics block below), and state plainly that this spans human wait time too (approvals, manual testing, review turnaround, CI wait) — not just active engineering time — so it isn't misread as pure implementation effort.
-2. Read `state.md` for the branch, PR number, per-layer test file lists, `coverage-percent`, `branch-coverage-percent`, `coverage-investigations`, `residual-risks`, `manual-test`
+2. Read `state.md` for the branch, PR number, per-layer test file lists, `coverage-percent`, `branch-coverage-percent`, `coverage-investigations`, `residual-risks`, `integrity-findings`, `manual-test`
    (recorded by the orchestrator at Step 12), `qa-approved-sha`, `manual-test-sha` (for the
    assurance summary's QA-approval and manual-acceptance rows: count the commits between them with
    `git rev-list --count <manual-test-sha>..<qa-approved-sha>` when both exist), `cd-outcome` (recorded by the orchestrator right
@@ -101,7 +101,7 @@ The path to `.workflow/<slug>/` (containing `requirements.md`, `design.md`, `tra
        performance: <count>
      ```
      ````
-   - **Assurance summary** — the table defined in `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s "Residual risk and the assurance summary" section, filled from `state.md` and `traceability.md` (no composite score), followed by every unresolved significant risk, one line each with what would resolve it.
+   - **Assurance summary** — the table defined in `${CLAUDE_PLUGIN_ROOT}/STANDARDS.md`'s "Residual risk and the assurance summary" section, filled from `state.md` and `traceability.md` (no composite score), followed by every unresolved significant risk, one line each with what would resolve it. Then every `integrity-findings` line from `state.md` (a Waypoint agent whose changes the plugin's hook found out of scope, or couldn't check), one line each with what the orchestrator did; say "none" when the list is empty or absent. A finding the orchestrator's line doesn't show as resolved counts as an unresolved significant risk.
    - **Requirements** — one row per `REQ-NNN` from `traceability.md`: the requirement, criticality, covering tests, and QA verdict (verified / verified by review only / withdrawn). Then any clarifications raised during the run, material ones first, with how each was decided.
    - **Manual testing** — performed or skipped, with what was exercised and defects found, or the skip reason and the automated evidence relied on (from `state.md`'s `manual-test`).
    - **Solution** — summary from `design.md`

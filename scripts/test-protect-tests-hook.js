@@ -364,6 +364,19 @@ function testBoundary(roots) {
     ['solution-reviewer changes nothing', null, () => {}, 0, 'waypoint:solution-reviewer'],
     ['solution-reviewer changes the implementation', null, (r) => write(r, 'src/pricing.js', 'x\n'), 1, 'waypoint:solution-reviewer'],
     ['a Waypoint agent with no scope creates a file', null, (r) => write(r, 'CHANGELOG.md', 'x'), 1, 'waypoint:release-notes-writer'],
+    // Committed during the run: absent from both snapshots, so only the starting commit shows them.
+    ['solution-reviewer changes the implementation and commits it', null,
+      (r) => { write(r, 'src/pricing.js', 'x\n'); commit(r, 'tweak'); }, 1, 'waypoint:solution-reviewer'],
+    ['requirements-analyst commits a new file', APPROVED, (r) => { write(r, 'notes.md', 'x'); commit(r, 'notes'); }, 1, 'waypoint:requirements-analyst'],
+    ['report-generator commits a change, then reverts it in a second commit', null,
+      (r) => { write(r, 'README.md', 'x'); commit(r, 'one'); write(r, 'README.md', '# Shop\n'); commit(r, 'two'); }, 0, 'waypoint:report-generator'],
+    ['solution-reviewer deletes a committed file and commits that', null,
+      (r) => { fs.rmSync(path.join(r, 'src', 'pricing.js')); commit(r, 'remove'); }, 1, 'waypoint:solution-reviewer'],
+    ['bug-fixer commits an undeclared test change', null,
+      (r) => { write(r, 'tests/pricing.test.js', 'weakened();\n'); commit(r, 'fix'); }, 1],
+    ['implementer adds a new test and commits it', null,
+      (r) => { write(r, 'tests/regression.test.js', 'test();\n'); commit(r, 'add'); }, 0, 'waypoint:implementer'],
+    ['implementer commits an implementation change', null, (r) => { write(r, 'src/pricing.js', 'x\n'); commit(r, 'impl'); }, 0, 'waypoint:implementer'],
   ];
   for (const [name, files, change, want, type] of STOP_CASES) {
     const root = project(files);
@@ -399,10 +412,96 @@ function testBoundary(roots) {
   if (stop.status !== 0 || !out || out.decision !== 'block' || !/tests\/pricing\.test\.js/.test(out.reason || '')) {
     errors.push(`boundary process: SubagentStop should block naming tests/pricing.test.js, got exit ${stop.status}, stdout ${stop.stdout.slice(0, 200)}`);
   }
+  if (readLog(root).length) errors.push('integrity: a stop the hook blocked should record nothing yet');
   const again = hook('SubagentStop', { stop_hook_active: true });
   if (again.status !== 0 || again.stdout || fs.existsSync(path.join(root, '.workflow', '.baselines', 'p1.json'))) {
     errors.push('boundary process: a second SubagentStop should let the agent stop and remove its baseline');
   }
+  // The violation left after the one block reaches the orchestrator, in the integrity log.
+  const left = readLog(root);
+  if (left.length !== 1 || left[0].result !== 'violations' || !/tests\/pricing\.test\.js/.test(left[0].problems.join(' '))
+    || left[0].agentType !== 'waypoint:bug-fixer' || left[0].agentId !== 'p1' || left[0].startedHead !== head(root)) {
+    errors.push(`integrity: a second stop with problems left should record result "violations" naming them, got ${JSON.stringify(left)}`);
+  }
+  if (!decide({ cwd: root, ...tool('waypoint:bug-fixer', 'Write', { file_path: '.workflow/.integrity.jsonl', content: '{}' }) }, {})) {
+    errors.push('integrity: the integrity log should be a protected record');
+  }
+  if (!decide({ cwd: root, ...tool('waypoint:bug-fixer', 'Bash', { command: 'echo {} >> .workflow/.integrity.jsonl' }) }, {})) {
+    errors.push('integrity: a Bash command writing the integrity log should be refused');
+  }
+  errors.push(...testIntegrity(roots));
+  return errors;
+}
+
+const readLog = (root) => (read(path.join(root, '.workflow', '.integrity.jsonl')) || '').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+
+/**
+ * The integrity log: every Waypoint agent that stops gets one line, and "couldn't check" is never
+ * recorded as "checked and clean".
+ */
+function testIntegrity(roots) {
+  const errors = [];
+  const run = (root, id, event, extra = {}, type = 'waypoint:bug-fixer') => spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ cwd: root, agent_type: type, agent_id: id, hook_event_name: event, ...extra }),
+    encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+  });
+  const last = (root) => readLog(root).slice(-1)[0];
+  const expect = (what, entry, result, check = () => true) => {
+    if (!entry || entry.result !== result || !check(entry)) errors.push(`integrity, ${what}: expected result "${result}", got ${JSON.stringify(entry)}`);
+  };
+
+  // Clean run: verified, and the comparison it ran is recorded with it.
+  let root = project(APPROVED);
+  roots.push(root);
+  run(root, 'c1', 'SubagentStart');
+  write(root, 'src/pricing.js', 'fixed\n');
+  run(root, 'c1', 'SubagentStop');
+  expect('a clean run', last(root), 'verified', (e) => e.problems.length === 0 && e.reason == null && e.startedHead === head(root) && e.runs.includes('member-pricing'));
+
+  // Blocked once, then put right: verified, with what it corrected.
+  run(root, 'c2', 'SubagentStart');
+  write(root, 'tests/pricing.test.js', 'weakened();\n');
+  const blocked = run(root, 'c2', 'SubagentStop');
+  if (!/"decision":"block"/.test(blocked.stdout)) errors.push('integrity: the first stop with a problem should block');
+  write(root, 'tests/pricing.test.js', 'test();\n');
+  run(root, 'c2', 'SubagentStop', { stop_hook_active: true });
+  expect('a run corrected after one block', last(root), 'verified', (e) => e.corrected.length === 1 && /tests\/pricing\.test\.js/.test(e.corrected[0]));
+
+  // A committed change outside the scope, left after the block: violations, said to be committed.
+  run(root, 'c3', 'SubagentStart', {}, 'waypoint:solution-reviewer');
+  write(root, 'README.md', 'reviewer was here\n');
+  commit(root, 'reviewer commit');
+  const told = run(root, 'c3', 'SubagentStop', {}, 'waypoint:solution-reviewer');
+  if (!/README\.md was changed and committed/.test(told.stdout)) errors.push(`integrity: the block should name the committed change, got ${told.stdout.slice(0, 300)}`);
+  run(root, 'c3', 'SubagentStop', { stop_hook_active: true }, 'waypoint:solution-reviewer');
+  expect('a committed change left in place', last(root), 'violations', (e) => /README\.md was changed and committed/.test(e.problems.join(' ')));
+
+  // No baseline (resumed, or SubagentStart never ran): unverified, never verified.
+  run(root, 'c4', 'SubagentStop');
+  expect('a stop with no baseline', last(root), 'unverified', (e) => /no baseline/.test(e.reason));
+
+  // A baseline that says the project was too big to snapshot: unverified, with that reason.
+  write(root, '.workflow/.baselines/c5.json', JSON.stringify({ head: head(root), unverifiable: 'too many files' }));
+  run(root, 'c5', 'SubagentStop');
+  expect('a project too big to snapshot', last(root), 'unverified', (e) => /too many files/.test(e.reason));
+
+  // A starting commit git no longer has: unverified, since committed changes can't be listed.
+  write(root, '.workflow/.baselines/c6.json', JSON.stringify({ head: 'f'.repeat(40), files: {} }));
+  run(root, 'c6', 'SubagentStop');
+  expect('a starting commit that no longer exists', last(root), 'unverified', (e) => /couldn't list/.test(e.reason));
+
+  // A corrupt baseline: unverified (the check failed), not a crash and not verified.
+  write(root, '.workflow/.baselines/c7.json', '{not json');
+  const corrupt = run(root, 'c7', 'SubagentStop');
+  if (corrupt.status !== 0) errors.push('integrity: a corrupt baseline should not crash the hook');
+  expect('a corrupt baseline', last(root), 'unverified', (e) => /the check failed/.test(e.reason));
+
+  // Another plugin's agent records nothing.
+  const count = readLog(root).length;
+  run(root, 'o1', 'SubagentStart', {}, 'general-purpose');
+  run(root, 'o1', 'SubagentStop', {}, 'general-purpose');
+  if (readLog(root).length !== count) errors.push('integrity: a non-Waypoint agent should record nothing');
   return errors;
 }
 

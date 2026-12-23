@@ -90,7 +90,7 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   `.waypoint/config.json`) and counts a declaration only in the run for the checked-out branch,
   while the requirements match their approved hash; that directories, globs, links and case
   aliases of test files are caught; that its SubagentStart/SubagentStop check finds changes made
-  outside its view and keeps the agent running once; and that `hooks/hooks.json` wires all three
+  outside its view, committed or not, and keeps the agent running once; that it records each agent's outcome in `.workflow/.integrity.jsonl`, with "couldn't check" (no baseline, a missing starting commit, a corrupt baseline) never recorded as verified; and that `hooks/hooks.json` wires all three
   events up.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
   no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js`, `test-eval-graders.js` and `test-protect-tests-hook.js`.

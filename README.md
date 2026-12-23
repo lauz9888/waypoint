@@ -97,8 +97,10 @@ rather than just adopting it.
   against: it refuses those agents any change to the approved requirements or the run's state, and
   counts a declaration only in the run for the checked-out branch, and only while the requirements
   still match the hash recorded at approval. When one of those agents stops, the hook also compares
-  every test file and run record against a snapshot taken when it started, which catches changes
-  made in ways the per-command check can't see. A declaration names the commit it was made
+  every test file and run record against a snapshot taken when it started, and every file it
+  committed against the commit it started on, which catches changes made in ways the per-command
+  check can't see; the outcome (verified, violations left, or couldn't check) is recorded in
+  `.workflow/.integrity.jsonl` for the orchestrator, so a check that couldn't run never reads as a pass. A declaration names the commit it was made
   against and stops counting at the next commit, so each committed test change needs its own. The
   same hook gives every Waypoint agent an explicit write scope (STANDARDS.md, "Agent write
   scopes"): requirements-analyst may write only its run's `requirements.md`, solution-designer only
