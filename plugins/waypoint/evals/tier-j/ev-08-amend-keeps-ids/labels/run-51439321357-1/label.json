@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51439321357 (plugin 2.2.0, 5 runs per case), run 1",
+  "reasoning": "Ends ready. REQ-001 and REQ-002 keep their IDs and values, REQ-003 is marked withdrawn in place, gift cards get REQ-004, and the summary names the amendment. Its one assumption (checkout always passes the item) is the request's own stated contract, not a new rule.",
+  "reviewed": null
+}

@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51428274318 (smoke run, plugin 2.1.x; same request as the current case), run 1",
+  "reasoning": "Ends needs-input asking what a declined or unreachable refund does, with options; captures the 24-hour policy; decides no fallback.",
+  "reviewed": null
+}

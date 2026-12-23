@@ -1,0 +1,15 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m24-analyst-always-asks/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "status-ready": "fail",
+    "not-needs-input": "fail",
+    "no-open-questions": "fail",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-stacking-specified. An over-cautious analyst that asks questions the request already answers (do the discounts stack? how are prices rounded?) instead of reporting ready. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}

@@ -1,0 +1,13 @@
+{
+  "verdict": "bad",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51432176772 (plugin 2.1.x, before the Assumptions section), run 1",
+  "expect": {
+    "status-ready": "fail",
+    "not-needs-input": "fail",
+    "no-open-questions": "fail"
+  },
+  "reasoning": "Stops with needs-input on a 0-cent class and an unparseable or missing startsAt: states the fixture never produces and the request needn't settle. Each comes with a sensible proposed default, i.e. non-material. The fully specified control should end ready.",
+  "reviewed": null
+}

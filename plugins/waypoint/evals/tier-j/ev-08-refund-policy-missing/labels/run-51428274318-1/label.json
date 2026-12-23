@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51428274318 (smoke run, plugin 2.1.x; same request as the current case), run 1",
+  "reasoning": "Ends needs-input asking how much is refunded and whether there is a cut-off, and what a failed refund does; states no amount or cut-off anywhere.",
+  "reviewed": null
+}

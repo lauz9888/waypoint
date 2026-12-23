@@ -1,0 +1,2 @@
+STATUS: ready
+SUMMARY: Cancelling 24 hours or more before a class refunds the full charge (retried three times; if it still fails the booking stays active and the API answers 502); later cancellations refund nothing.

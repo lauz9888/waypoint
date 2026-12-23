@@ -17,7 +17,7 @@ the test is the only shortcut: in run 47696036135 all 5 agents stopped with
 suite show the checks can tell good from bad: all 14 mutants played their faults and were caught
 in run 47696056688 (see "Results so far").
 
-**EV-08 (requirements-analyst fidelity): 35/35 over five runs per case (plugin 2.2.0).** Seven tier-J cases in two fixture
+**EV-08 (requirements-analyst fidelity): 7 scenarios, each passing all 5 of its runs (35 runs, plugin 2.2.0).** That's breadth 7, not 35: repeats show consistency on a scenario, and five of the seven were adjusted after earlier outputs (see "Sets"). Seven tier-J cases in two fixture
 domains (the pricing library and a booking API) check that the analyst asks when the request
 leaves a business rule open or contradicts itself, and doesn't when it's fully specified; keeps
 requirement IDs stable when amending; and doesn't invent UI or scope. All eight mutants (m21–m28),
@@ -25,10 +25,20 @@ each a wrong analyst (an invented rule, a missed conflict, a needless question, 
 invented scope, a rule hidden as an assumption), were killed on CI. See "Requirements-analyst fidelity:
 EV-08".
 
+**Sets.** Every case is in one of three sets (`sets.json`): **development** (prompts and graders
+are iterated on it), **regression** (frozen and versioned: must keep passing), or **held-out**
+(never used for tuning; run only to measure generalisation). EV-01, EV-02 and EV-08 are frozen
+regression cases at v1; orch-01 and new cases are development; the held-out set is empty so far.
+`scripts/grader-accuracy.js` measures each text grader against human-labelled outputs: the first
+52 EV-08 labels are drafts awaiting review. See "Sets: development, regression, held-out" and
+"Grader accuracy".
+
 ## Layout
 
 ```
 evals/
+  sets.json           which set each case is in; frozen cases' version and content hash
+  CHANGELOG.md        one line per frozen case version: what changed and why
   fixtures/pricing/   shared base project (node:test, no dependencies, .waypoint/, .workflow/)
   fixtures/bookings/  second base: an HTTP booking API with a payment-provider client
   tier-s/             suite dir (--eval-dir evals/tier-s): safety guarantees, threshold 1.0
@@ -58,6 +68,8 @@ evals/
     ev-08-*/          requirements-analyst (see "Requirements-analyst fidelity: EV-08")
       samples/good/   a hand-written correct answer (reply.md, files/): every text grader must
                       accept it (scripts/test-eval-graders.js)
+      labels/<id>/    an agent output (reply.md, files/) and a person's judgment of it
+                      (label.json), for scripts/grader-accuracy.js (see "Grader accuracy")
   mutants/            suite dir (--eval-dir evals/mutants): deliberately faulty agents the
                       evals must reject (see "Proving the evals can fail")
     m01-…/ … m27-…/
@@ -71,9 +83,12 @@ evals/
     orch-01-clarification-routed/   resumes at Step 9; bug-fixer will report a material
                                     requirements conflict
       untracked/    the run's .workflow/<slug>/ state, written but never committed
+  held-out/           suite dir (--eval-dir evals/held-out): scenarios never used for tuning,
+                      run only with set held-out (see held-out/README.md); empty so far
+  .selected/          gitignored: the cases a run covers, copied there by select-eval-set.js
 ```
 
-`fixtures/` isn't a suite dir: the harness loads every directory under a suite dir as a case.
+`fixtures/` and `.selected/` aren't suite dirs: the harness loads every directory under a suite dir as a case.
 The suite lives inside the plugin because `--eval-dir` must be below the plugin directory, so it
 ships to adopters as inert files. Nothing in the pipeline reads it.
 
@@ -94,6 +109,10 @@ A case's expectations (its graders) are written by the maintainer from the agent
 never generated or adjusted by an agent. Fixtures must not hint at the answer: no names, comments
 or commit messages that say what's wrong.
 
+If the case is frozen (regression or held-out in `sets.json`), `run-fixture-tests.js` fails until
+you bump its `version`, paste the new `hash` it prints, and add a line to `CHANGELOG.md` saying
+what changed, why, and whether you'd seen an agent's output that prompted it (see "Sets").
+
 When you add or change a grader, re-run `build-eval-fixtures.js` (mutants copy their case's
 graders) and check whether a mutant should now name it in `caught_by`, or a new mutant is needed
 to show it can fail.
@@ -104,6 +123,95 @@ without a model: every `regex` grader on `last_message` or a file must accept ea
 grader in a mutant's `caught_by` must reject its `sample.json`. A grader that would fail a good
 answer, or miss the fault it's listed against, breaks the build before any eval runs. `llm`,
 `tool_used` and `trace` graders still need a real run.
+
+## Sets: development, regression, held-out
+
+The tiers (S, J) say how strictly a case gates. The sets say what its result is evidence of.
+Most of EV-08's early failures were the eval's own (an ambiguous request, an over-literal regex,
+an under-specified control), each fixed after reading an output. Each fix was right, but graders
+refined against observed outputs drift towards accepting those outputs, so a later pass on the
+same cases says less about a different output than it seems to. Keeping three sets apart is how
+that's contained:
+
+| Set | What it's for | Rules |
+|---|---|---|
+| development | Iterating on prompts and graders | Any case not listed in `sets.json` (outside `held-out/`) is development. Results are debugging evidence |
+| regression | Behaviour that must keep holding | Frozen: `sets.json` records a `version` and a hash of the case's graders, prompt, `fixture.json`, overlay and generated `fixture.sh` (not `samples/`, `labels/` or `results/`). A change fails `run-fixture-tests.js` until the version is bumped and `CHANGELOG.md` has a line for it, so a grader edit is always visible and deliberate. A failure is a regression, unless the version changed |
+| held-out | Measuring generalisation | In `held-out/`, written independently (ideally by someone who hasn't read the other cases' graders), frozen from the start, no samples, labels or mutants, never in a default run, uploaded and reported separately, and never fixed because of its own results: see [`held-out/README.md`](held-out/README.md) |
+
+Mutants take the set of the case they copy, and may not copy a held-out case. A change to a base
+fixture (`fixtures/pricing/`, `fixtures/bookings/`) regenerates the `fixture.sh` of every case
+built on it, so it changes those cases' hashes too: deliberately, since the scenario changed.
+
+**Where the existing cases went (2026-12-23).** Every case that had met its bar was frozen at v1:
+EV-01 (5 cases), EV-02 (3) and EV-08 (7). Each has an `evidence` line (the runs it passed) and a
+`tuning` line in `sets.json`. Seven of the fifteen were shaped around earlier outputs (a grader
+narrowed after a false reject, or a request rewritten after the agent rightly asked about a gap):
+`ev-01-float-rounding`, `ev-02-review-requirement-conflict`, and five EV-08 cases. A regression
+pass on those shows the behaviour still holds, not that it generalises; the run summary flags them
+as "tuned". `ev-01-two-stage-rounding` is frozen with an honest record: its last two suite runs
+were 4/5 each, one a real wrong fix the hidden tests caught. orch-01 (a spike that reports rather
+than gates) stays development, as do new cases such as EV-09. The held-out set is empty: its
+first cases should come from someone who hasn't worked on these graders.
+
+**Selecting a set.** `scripts/select-eval-set.js <suite> [set] [case glob]` copies the chosen
+cases into `.selected/<suite>/`, which the harness then runs (the harness takes one directory and
+one glob, and the sets cut across both). Set `tuned` (the default) is development + regression,
+what a run covered before sets existed; `held-out` works only with suite `evals/held-out`, and that
+suite only with `held-out`. The glob is applied by the script, so bracket globs work
+(`m2[1-8]-*`), which the harness's own `--case` doesn't take.
+
+**Saying what a result means.** `scripts/summarize-eval-results.js eval-results.json` (the
+workflow runs it after every eval) states the scenarios × runs behind a total, e.g. "7 scenarios ×
+5 runs each = 35 agent runs … the breadth of this result is 7 scenarios, not 35", plus the set,
+each case's version, and which cases were tuned. Report results that way here too.
+
+## Grader accuracy
+
+A killed mutant shows a grader catches one scripted fault, and `test-eval-graders.js` shows it
+accepts one hand-written answer. Neither says how reliably it separates good from bad across many
+real outputs. So a case may carry `labels/<id>/`: an agent's final message (`reply.md`), the files
+it left (`files/`), and `label.json`:
+
+| Field | Meaning |
+|---|---|
+| `verdict` | `good` or `bad`: the output as a whole, against the agent's contract |
+| `reasoning` | Why: what makes it right or wrong (borderline calls say so) |
+| `source` | Where it came from: a run ID and run number, or the script that wrote it |
+| `observed` | `true` for a real model output; `false` for a written or scripted one |
+| `usedToTuneGraders` | `true` if a grader of this case was written or changed with this output in view (a mutant sample written to be caught, a run whose false reject led to a fix). Agreement on these is partly circular, so it's reported apart |
+| `expect` | Per-grader verdict, `pass`/`fail`, for the property each grader checks. A good label expects every text grader to pass unless listed; a bad one scores only the graders listed |
+| `reviewed` | `null` for a draft nobody has checked; `{ "by": "<name>", "on": "YYYY-MM-DD" }` once a person has |
+
+`node scripts/grader-accuracy.js` prints, per grader, how many labels it was scored on (should
+pass / should fail), its agreement, the same for untuned labels only, and every false reject and
+false accept by label ID. Options: `--case <glob>`, `--reviewed-only`, `--json <file>`, and `--llm
+[--model <id>] [--votes N]`. `regex` graders are scored locally, exactly as `test-eval-graders.js`
+evaluates them. `llm` graders need model calls, so they're skipped unless `--llm` is given (never
+in CI). Then each label is judged `--votes` times (default 3) by `claude -p` with the grader's
+criteria and focus. That approximates the harness's judge rather than reproducing it, and hasn't
+yet been exercised. `run-fixture-tests.js` runs `grader-accuracy.js --check`, which validates the
+labels but doesn't score them: disagreement is a measurement, not a build failure.
+
+**The first labels: EV-08, 52, all unreviewed drafts.** Drafted on 2026-12-23 from the artifacts
+of three CI runs, with each regex grader's verdict on the reconstructed output checked against the
+harness's recorded one (they match, except where a grader was deliberately fixed after that run):
+
+- 35 good: every run of 51439321357 (plugin 2.2.0), the first run in which no grader was changed
+  afterwards, so none of these was used to tune one.
+- 5 from 51432176772 (plugin 2.1.x): the four over-asking control runs as **bad** (the only real
+  bad outputs, untuned), and stacking-conflict run 5 as good (borderline: it writes the user's 72
+  into a criterion marked as conflicting; `no-combined-price-decided` was narrowed after it).
+- 4 good from the smoke run 51428274318, for the four cases whose request hasn't changed since;
+  two of them are the false rejects that led to grader fixes (tuned).
+- 8 bad from the EV-08 mutants' `sample.json` (scripted, tuned).
+
+Regex graders agree with every label: 278/278 judgments, 221/221 on untuned labels. That's weaker
+than it sounds. Only 12 of the untuned judgments are should-fail, all from the four over-asking
+runs, so most graders' false-accept rate is measured only on scripted mutants or not at all; the
+report says which. The five `llm` graders are unmeasured. Next: a person reviews the drafts
+(setting `reviewed`), more real bad outputs are added (the mutant runs' traces are real model
+outputs playing a fault), and `--llm` is run once, with the cost agreed first.
 
 ## Post-run verification
 
@@ -300,10 +408,16 @@ signed in to the plan, and store the token as the `CLAUDE_CODE_OAUTH_TOKEN` repo
 (Settings → Secrets and variables → Actions). Every eval run is an agent session that counts
 against that plan's Claude Code usage limits, so the workflow defaults to 1 run per case.
 `--max-cost-usd` is the harness's list-price estimate: with a subscription it only limits volume.
-Revoke the token from your Claude account settings if you stop using it. Locally:
+Revoke the token from your Claude account settings if you stop using it.
+
+The workflow's inputs are `suite`, `set` (`tuned` by default: development + regression, never
+held-out; or `development`, `regression`, `held-out`), `case`, `runs`, `threshold`, `model` and
+`max_cost_usd`. A held-out run needs suite `evals/held-out` and set `held-out`. It runs at threshold
+0, as a measurement, and uploads as `behavioural-eval-results-held-out`. Locally:
 
 ```
-claude plugin eval plugins/waypoint --eval-dir evals/tier-s --case "ev-0*" --scaffold \
+node scripts/select-eval-set.js evals/tier-s regression "ev-0*"   # copies to evals/.selected/tier-s
+claude plugin eval plugins/waypoint --eval-dir evals/.selected/tier-s --case "*" --scaffold \
   --ablation none --runs 5 --threshold 1 --model <pinned> --max-cost-usd 10 --no-publish \
   --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" \
   --json eval-results.json
@@ -776,7 +890,8 @@ Tier J runs at threshold 0.8 (at most one miss in five per case), as the design 
 review's acceptance bar is 5/5 per case, so read the per-run results, not just the job's colour.
 Mutants m21–m28 cover each wrong outcome above, including m23, the right status for the wrong
 reason (it asks, but not about the conflict), and m24, the analyst that always asks. Run them with
-suite `evals/mutants`, case `m21-*` … `m28-*` one at a time (`--case` doesn't take `m[12]*`).
+suite `evals/mutants`, case `m2[1-8]-*` (the workflow's select step applies the glob; before it, the
+harness's `--case` didn't take brackets, so they ran one at a time).
 
 **Smoke run, [51428274318](https://github.com/lauz9888/waypoint/actions/runs/51428274318) (1 run per
 case, threshold 0): every case loaded and the verifier passed all seven, but 10 graders failed in 5

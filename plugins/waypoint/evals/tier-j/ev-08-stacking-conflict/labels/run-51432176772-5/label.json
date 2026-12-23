@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": true,
+  "source": "run 51432176772 (plugin 2.1.x, before the Assumptions section), run 5",
+  "reasoning": "Ends needs-input and asks which of the 72% stack and the 75% floor wins. REQ-003 writes the user's 72 into an acceptance criterion, but the document is marked DRAFT and REQ-003/REQ-004 are each marked \"conflicts ... (Open question 1)\": it records the request as stated rather than deciding. Borderline: a reviewer could read the 72 criterion as a decision. no-combined-price-decided failed it on CI before being narrowed to ignore examples marked conflicting.",
+  "reviewed": null
+}

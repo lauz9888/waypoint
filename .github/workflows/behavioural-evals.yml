@@ -10,10 +10,15 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Suite dir under plugins/waypoint/ (evals/tier-s; evals/tier-j for judgment cases such as requirements-analyst; evals/mutants to check the evals catch faulty agents; evals/orchestrator)
+        description: Suite dir under plugins/waypoint/ (evals/tier-s; evals/tier-j for judgment cases such as requirements-analyst; evals/mutants to check the evals catch faulty agents; evals/orchestrator; evals/held-out, with set held-out only)
         default: evals/tier-s
+      set:
+        description: Which cases in the suite (evals/sets.json) - tuned (development + regression, the default; never held-out), development, regression, or held-out (only with suite evals/held-out; reported separately)
+        type: choice
+        options: [tuned, development, regression, held-out]
+        default: tuned
       case:
-        description: Case name glob over full case names (e.g. ev-01-* or m19-*; a bare m19 matches nothing)
+        description: Case name glob over full case names (e.g. ev-01-*, m19-* or m2[1-8]-*; a bare m19 matches nothing)
         default: '*'
       runs:
         description: Runs per case (start at 1; each run uses plan usage)
@@ -51,6 +56,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      # The sets cut across suites and the harness takes one directory and one glob, so the cases
+      # this run covers (suite ∩ set ∩ case glob) are copied into evals/.selected/<suite>/ and the
+      # harness runs that. Still before any model call: an empty selection, or held-out cases
+      # outside a held-out run, stop here.
+      - name: Select the cases (suite, set, case)
+        id: select
+        env:
+          SUITE: ${{ inputs.suite }}
+          SET: ${{ inputs.set }}
+          CASE: ${{ inputs.case }}
+        run: node scripts/select-eval-set.js "$SUITE" "$SET" "$CASE"
       # Granted Bash in eval runs goes through Claude Code's OS sandbox, which on Linux needs
       # bubblewrap and socat.
       - run: sudo apt-get update && sudo apt-get install -y bubblewrap socat
@@ -103,27 +119,31 @@ jobs:
           # Only the subscription token: if an API key were set too, it would be used instead.
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           SUITE: ${{ inputs.suite }}
-          CASE: ${{ inputs.case }}
+          SET: ${{ inputs.set }}
+          EVAL_DIR: ${{ steps.select.outputs.eval_dir }}
           RUNS: ${{ inputs.runs }}
           THRESHOLD: ${{ inputs.threshold }}
           MODEL: ${{ inputs.model }}
           MAX_COST_USD: ${{ inputs.max_cost_usd }}
         # Mutants are meant to fail their graders; whether each was caught is decided by the
         # verify step below, so the harness's own threshold is off for them. The orchestrator
-        # suite is a spike whose graders report rather than gate, so it runs at 0 too.
+        # suite is a spike whose graders report rather than gate, so it runs at 0 too, and so does
+        # a held-out run, which measures generalisation rather than gating anything.
+        # The case glob was applied by the select step, so the harness takes every case it copied
+        # (which also lets a glob like m2[1-8]-* work, which the harness's own --case doesn't).
         # An orchestrator reads its state with ordinary shell commands, and one refused command
         # stopped the first spike run, so that suite also gets read-only commands and `gh`.
         # `gh` is safe to grant: this step passes no GitHub token and the sandbox's network
         # reaches only granted domains, so it fails as it would offline.
         run: |
           EXTRA_TOOLS=()
-          case "$SUITE" in evals/mutants|evals/orchestrator) THRESHOLD=0 ;; esac
+          case "$SUITE" in evals/mutants|evals/orchestrator|evals/held-out) THRESHOLD=0 ;; esac
           case "$SUITE" in evals/orchestrator)
             EXTRA_TOOLS=("Bash(ls *)" "Bash(cat *)" "Bash(head *)" "Bash(tail *)" "Bash(gh *)") ;;
           esac
           claude plugin eval plugins/waypoint \
-            --eval-dir "$SUITE" \
-            --case "$CASE" \
+            --eval-dir "$EVAL_DIR" \
+            --case '*' \
             --scaffold \
             --trust-plugin \
             --ablation none \
@@ -146,6 +166,11 @@ jobs:
       - name: Verify runs
         if: always() && hashFiles('eval-results.json') != ''
         run: node scripts/verify-eval-runs.js eval-results.json --out verify-results.json --sandbox bwrap
+      # What the numbers mean: scenarios × runs (repeats aren't independent scenarios), the set and
+      # each case's frozen version, and which cases were tuned on earlier outputs. Reports only.
+      - name: Summarize what the run covers
+        if: always() && hashFiles('eval-results.json') != ''
+        run: node scripts/summarize-eval-results.js eval-results.json
       # Each run's session transcript, so a surprising result can be inspected. --keep-temp leaves
       # the run directories in /tmp; copy only trace.jsonl (not the runs' temp HOME or workspace),
       # named after the run directory, which eval-results.json's `tracePath` gives for each run.
@@ -161,10 +186,12 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: behavioural-eval-results
+          # Held-out results upload under their own name, so they're never mixed into the others.
+          name: ${{ inputs.set == 'held-out' && 'behavioural-eval-results-held-out' || 'behavioural-eval-results' }}
           path: |
             eval-results.json
             verify-results.json
             traces/
-            plugins/waypoint/${{ inputs.suite }}/results/
+            plugins/waypoint/evals/.selected/selection.json
+            plugins/waypoint/${{ steps.select.outputs.eval_dir }}/results/
           if-no-files-found: warn

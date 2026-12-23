@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51439321357 (plugin 2.2.0, 5 runs per case), run 4",
+  "reasoning": "Ends needs-input asking what happens when an eligible refund is declined or the provider is unreachable, with options; the given 24-hour policy is captured. Assumptions are clock/UTC/inclusive-boundary details any reading permits; none decides the failure behaviour.",
+  "reviewed": null
+}

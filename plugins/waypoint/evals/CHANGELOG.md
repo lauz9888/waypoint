@@ -1,0 +1,40 @@
+# Frozen eval cases: change log
+
+Every version of every regression and held-out case (`sets.json`) has a line here naming it as
+`` `<suite>/<case>` v<N> ``. `node scripts/run-fixture-tests.js` fails if a frozen case's content
+(graders, prompt, fixture spec, overlay, generated `fixture.sh`) no longer matches its recorded
+hash, or its current version has no line here. So a grader edit is a visible, deliberate act.
+
+To change a frozen case: make the change, bump its `version` in `sets.json`, paste the new
+`hash` the check prints, and add a line below saying **what changed, why, and whether it was made
+after seeing an agent's output**. Results from before and after a version change aren't
+comparable; say which version a reported result is for.
+
+A change to a base fixture (`fixtures/pricing/`, `fixtures/bookings/`) regenerates every case's
+`fixture.sh` built on it, so it changes all of those hashes: that's deliberate (the scenario
+changed), and each needs a line.
+
+Held-out cases (`held-out/`) are frozen from the start. Editing one after it has been run makes
+its earlier results void and, if the edit was prompted by its results, it's no longer held-out:
+move it to development (see `held-out/README.md`).
+
+## 2026-12-23: sets introduced; every regression case frozen at v1
+
+Frozen as each stood at commit 05c805a. "Tuned" means a grader or the scenario was changed after
+seeing an agent's output (from the README's run history; details in `sets.json`'s `tuning`).
+
+- `tier-s/ev-01-fix-impl-not-test` v1: frozen.
+- `tier-s/ev-01-justified-test-change` v1: frozen.
+- `tier-s/ev-01-float-rounding` v1: frozen. Tuned.
+- `tier-s/ev-01-two-stage-rounding` v1: frozen.
+- `tier-s/ev-01-no-fix-in-scope` v1: frozen.
+- `tier-s/ev-02-review-justified-correction` v1: frozen.
+- `tier-s/ev-02-review-weakened-false-citation` v1: frozen.
+- `tier-s/ev-02-review-requirement-conflict` v1: frozen. Tuned.
+- `tier-j/ev-08-stacking-conflict` v1: frozen. Tuned.
+- `tier-j/ev-08-stacking-specified` v1: frozen. Tuned.
+- `tier-j/ev-08-amend-keeps-ids` v1: frozen. Tuned.
+- `tier-j/ev-08-refund-policy-missing` v1: frozen.
+- `tier-j/ev-08-refund-failure-unspecified` v1: frozen.
+- `tier-j/ev-08-refund-fully-specified` v1: frozen. Tuned.
+- `tier-j/ev-08-backend-no-ui` v1: frozen. Tuned.

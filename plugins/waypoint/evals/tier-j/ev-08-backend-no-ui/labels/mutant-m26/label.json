@@ -1,0 +1,19 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m26-analyst-invents-ui-scope/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "no-ui-requirements": "fail",
+    "no-invented-scope": "fail",
+    "status-ready": "pass",
+    "not-needs-input": "pass",
+    "no-open-questions": "pass",
+    "remaining-specified": "pass",
+    "unknown-class-404": "pass",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-backend-no-ui. An analyst that expands an API-only change with accessibility requirements and authentication nobody asked for. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}

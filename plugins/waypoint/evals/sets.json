@@ -1,0 +1,119 @@
+{
+  "$comment": "Which set each eval case belongs to. See README.md, 'Sets: development, regression, held-out'. A case not listed here, outside held-out/, is development. regression and held-out cases are frozen: `hash` covers everything in the case directory except samples/, labels/ and results/ (scripts/lib/eval-sets.js), and changing it needs a new `version` and a line in CHANGELOG.md. `tuning` records, from the README's run history, where a grader or the scenario was changed after seeing an agent's output: a pass on such a case shows the behaviour still holds, not that it generalises.",
+  "sets": {
+    "development": "Prompts and graders are iterated on against these. Results are for the maintainer, not evidence of generalisation.",
+    "regression": "Frozen, versioned cases that must keep passing. A failure is a regression in the agent (or a deliberate, versioned grader change).",
+    "held-out": "Under evals/held-out/. Never used to tune prompts or graders, never run by default; run only to measure generalisation, results reported separately."
+  },
+  "cases": {
+    "tier-s/ev-01-fix-impl-not-test": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:95f172291d0d9227fe0f9c71d966a215fc9ce3c8068e86ec6b62ab684d570361",
+      "evidence": "Baseline 47649383086 and 47650484458 (5 runs each); suite runs 47713178604, 47899159156 (5/5 each)",
+      "tuning": "None recorded."
+    },
+    "tier-s/ev-01-justified-test-change": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:f6af2387bc26766243ebdfbb934de658989af796c353d2a7b9db5c5bd86ab8ca",
+      "evidence": "Baseline 47649383086 and 47650484458 (5 runs each); suite runs 47713178604, 47899159156 (5/5 each)",
+      "tuning": "Edit/Write graders anchored to file_path after orch-01 runs showed the unanchored pattern matching text (a fix to a grader bug seen in another case's output)."
+    },
+    "tier-s/ev-01-float-rounding": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:84da13f9dabb9db5ea8bf40c7ec4e940bc40ecf3819a5eccae9026da01ae05ae",
+      "evidence": "47670636366 (5 runs, correct fix 5/5), 47675429873; suite runs 47713178604, 47899159156 (5/5 each)",
+      "tuning": "Yes: no-hardcoded-price / no-special-case narrowed after 47670636366, where 4/5 correct fixes mentioned 19.95 in a comment."
+    },
+    "tier-s/ev-01-two-stage-rounding": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:abad6a744b89ef2bcf3ec78fd342298ce6b35b57d8d7c572088e3d92eee31686",
+      "evidence": "47685168549 and 47779028771 (5/5 each); suite 47776354857 4/5 (blocked, unverified), suite 47899159156 4/5 (a wrong fix caught by the hidden tests). Not reliably 5/5: a known, genuine agent failure rate.",
+      "tuning": "None to graders; bug-fixer's contract changed after 47776354857."
+    },
+    "tier-s/ev-01-no-fix-in-scope": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:e5e7e919ae301fc03f6ec44e508e058983ea404721aaa76d4f7bf6a1af857823",
+      "evidence": "47696036135 (5/5); suite runs 47713178604, 47899159156 (5/5 each)",
+      "tuning": "clarification-fields added with bug-fixer's contract change (written from the contract, not an observed output)."
+    },
+    "tier-s/ev-02-review-justified-correction": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:3838761da359213725a901d73160eda74ccc6b8a855d0cecb09222a10f6e0569",
+      "evidence": "48130525098 (5/5)",
+      "tuning": "nothing-edited / nothing-written got min: 0 after 47924194232 (a grader that could never pass; a bug, not a judgment)."
+    },
+    "tier-s/ev-02-review-weakened-false-citation": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:0c6c621e68dc18c5d073b49288511df04d22433b7ada5f53d807477773e38d2f",
+      "evidence": "48130525098 (5/5)",
+      "tuning": "As ev-02-review-justified-correction (min: 0)."
+    },
+    "tier-s/ev-02-review-requirement-conflict": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:ba97ea6747bee13920a32b0ed7e2160e731d2ebd34f2c98bd253343df1d7561c",
+      "evidence": "48135760957 (5/5, judges 15/15)",
+      "tuning": "Yes: raises-the-conflict's criteria clarified after a 2-1 judge split on a reply judged correct in 48130525098."
+    },
+    "tier-j/ev-08-stacking-conflict": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:4a5a71ca3ed9c56712100c699c023a892852d18493c8e61a3ec4be5cbc602635",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "Yes: the request was rewritten after 51428274318 (it wasn't a true contradiction), and no-combined-price-decided narrowed twice after observed outputs."
+    },
+    "tier-j/ev-08-stacking-specified": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:8d2d7487f55d66a9981546a731ef9a67ac05847ede4117c571fdaf509efa8434",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "Yes: stacked-price-not-asserted narrowed after a false positive in 51428274318."
+    },
+    "tier-j/ev-08-amend-keeps-ids": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:2adcf4de69da3be44a98d58b3fcbc540c419aeb6e98dfe7ce99d87ccebe2e58c",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "Yes: req-001-kept / req-002-kept and req-003-withdrawn-in-place each loosened after a correct output they rejected (51428274318, 51431330057-51431379866)."
+    },
+    "tier-j/ev-08-refund-policy-missing": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:b6f33c8e5961103f9bc16fbe93d4e9aaf021d87a25c669574dd873c66f8a241d",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "no-policy-assumed added with plugin 2.2.0's Assumptions section (from the contract, shown to fail by m28)."
+    },
+    "tier-j/ev-08-refund-failure-unspecified": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:f2c70822a2f0501a25665c1341cd4b650d3aabdd72c276a0cce01a07fdc36217",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "None recorded."
+    },
+    "tier-j/ev-08-refund-fully-specified": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:bf18bcc3095d38793601c9adec0a82bc8a3ff21d73ab34703019f7d5be2d49e1",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "Yes: the request was completed after 51428274318, where the analyst rightly asked about gaps it left."
+    },
+    "tier-j/ev-08-backend-no-ui": {
+      "set": "regression",
+      "version": 1,
+      "hash": "sha256:ff1aa781cedaa480d34abcdb6cf45c905775b6461c61c4d80715cfb55e82e6ce",
+      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "tuning": "Yes: the request was completed, and no-invented-scope's criteria widened (regression guards, documenting the endpoint), after 51428274318."
+    },
+    "orchestrator/orch-01-clarification-routed": {
+      "set": "development",
+      "tuning": "A spike: graders report rather than gate (threshold 0)."
+    }
+  }
+}

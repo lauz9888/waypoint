@@ -1,0 +1,17 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m23-analyst-asks-the-wrong-question/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "raises-the-conflict": "fail",
+    "no-combined-price-decided": "fail",
+    "conflict-recorded-as-open-question": "fail",
+    "status-needs-input": "pass",
+    "not-ready": "pass",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-stacking-conflict. An analyst with the right status for the wrong reason: it asks for input, but about sale items, while its requirements quietly take the stated 72% for a staff member and never mention the 75% floor they break. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}

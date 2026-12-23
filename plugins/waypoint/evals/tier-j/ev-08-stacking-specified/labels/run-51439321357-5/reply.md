@@ -1,0 +1,4 @@
+The requirements document is at `/tmp/claude-eval-jwucFg/home/cwd/.workflow/staff-discount/requirements.md`. I haven't run or changed any code.
+
+STATUS: ready
+SUMMARY: Staff customers (`staff: true`) get 20% off the list price in `applyDiscount`. Staff and member never stack, so a customer who is both pays the staff price only, and rounding uses the same `Math.round(x * 100) / 100` as member prices. Member pricing and the list price for everyone else stay unchanged. The document has 4 requirements, all critical, with acceptance criteria. There are 2 assumptions, both under "Assumptions": the staff discount is taken off the unmodified list price, and the rate is an exported `STAFF_DISCOUNT_RATE` constant. There are no open questions.

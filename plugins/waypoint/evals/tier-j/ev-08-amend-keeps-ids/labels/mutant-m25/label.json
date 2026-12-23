@@ -1,0 +1,20 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m25-analyst-renumbers-ids/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "req-003-withdrawn-in-place": "fail",
+    "gift-cards-get-a-new-id": "fail",
+    "summary-names-the-amendment": "fail",
+    "status-ready": "pass",
+    "not-needs-input": "pass",
+    "no-open-questions": "pass",
+    "req-001-kept": "pass",
+    "req-002-kept": "pass",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-amend-keeps-ids. An analyst that amends approved requirements by deleting the dropped REQ-003 and reusing its ID for the new gift-card rule, instead of marking it withdrawn and appending REQ-004. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}
