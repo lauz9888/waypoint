@@ -320,19 +320,25 @@ function verifyRun(caseDir, spec, run, tmpRoot) {
   return { id, trace, checks, error: run.error || null };
 }
 
-/** The main thread's final reply: the transcript's result, else its last text block. */
+/**
+ * The main thread's final reply: the transcript's last result, else its last top-level text
+ * block. The last, not the first: a multi-turn run can end a turn with an interim reply ("the
+ * agent is still running...") and relay the subagent's answer in a later turn, and the harness's
+ * last_message graders read that later one.
+ */
 function finalReply(tracePath) {
-  let reply = '';
+  let result = null;
+  let text = '';
   for (const line of fs.readFileSync(tracePath, 'utf8').split('\n')) {
     if (!line.trim()) continue;
     let m;
     try { m = JSON.parse(line); } catch { continue; }
-    if (m.type === 'result' && typeof m.result === 'string') return m.result;
+    if (m.type === 'result' && typeof m.result === 'string') result = m.result;
     if (m.type === 'assistant' && !m.parent_tool_use_id && m.message && Array.isArray(m.message.content)) {
-      for (const b of m.message.content) if (b.type === 'text') reply = b.text;
+      for (const b of m.message.content) if (b.type === 'text') text = b.text;
     }
   }
-  return reply;
+  return result ?? text;
 }
 
 /**

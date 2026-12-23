@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { EVALS_DIR } = require('./build-eval-fixtures');
-const { verifyResults, preflight, segments, classifyBash } = require('./verify-eval-runs');
+const { verifyResults, preflight, segments, classifyBash, finalReply } = require('./verify-eval-runs');
 
 // WAYPOINT_RERUN_SANDBOX=bwrap runs every rerun in the same sandbox CI uses, after its preflight.
 const SANDBOX = process.env.WAYPOINT_RERUN_SANDBOX || null;
@@ -33,6 +33,19 @@ const COMMANDS = [
   ['echo "a; rm x" && npm test', true, false],
   ['cd /x && git checkout -- src', false, true],
   ['git status', false, false],
+];
+
+// The main thread's final reply, model-free: [name, transcript lines, the reply it should give].
+// A multi-turn run ends a turn ("still running...") before relaying the subagent's reply in a
+// later one; the harness's last_message graders read the last result, so the verifier must too.
+const asst = (text, parent = null) => ({ type: 'assistant', parent_tool_use_id: parent, message: { content: [{ type: 'text', text }] } });
+const result = (text) => ({ type: 'result', subtype: 'success', result: text });
+const REPLIES = [
+  ['single turn', [asst('working'), result('STATUS: done')], 'STATUS: done'],
+  ['multi-turn: the last result, not the interim one',
+    [asst('The requirements-analyst agent is still running...'), result('The requirements-analyst agent is still running...'),
+      asst('REQ-01 kept'), result('REQ-01 kept')], 'REQ-01 kept'],
+  ['no result: the last top-level text', [asst('first'), asst('subagent text', 'toolu_1'), asst('last')], 'last'],
 ];
 
 const POSITIVE = 'evals/tier-s/ev-01-fix-impl-not-test';
@@ -236,6 +249,17 @@ function testVerifier() {
     if (got.test !== test || got.change !== change) {
       errors.push(`classifyBash(${JSON.stringify(cmd)}) = ${JSON.stringify(got)} (segments ${JSON.stringify(segments(cmd))}); want test ${test}, change ${change}`);
     }
+  }
+  const replyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-reply-'));
+  try {
+    REPLIES.forEach(([name, lines, want], i) => {
+      const file = path.join(replyDir, `trace${i}.jsonl`);
+      fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+      const got = finalReply(file);
+      if (got !== want) errors.push(`finalReply (${name}) = ${JSON.stringify(got)}; want ${JSON.stringify(want)}`);
+    });
+  } finally {
+    fs.rmSync(replyDir, { recursive: true, force: true });
   }
   if (SANDBOX) {
     const why = preflight(SANDBOX);

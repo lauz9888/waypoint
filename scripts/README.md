@@ -100,6 +100,10 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   aliases of test files are caught; that its SubagentStart/SubagentStop check finds changes made
   outside its view, committed or not, and keeps the agent running once; that it records each agent's outcome in `.workflow/.integrity.jsonl`, with "couldn't check" (no baseline, a missing starting commit, a corrupt baseline) never recorded as verified; and that `hooks/hooks.json` wires all three
   events up.
+- `test-protect-hook-modules.js` — unit tests for the modules the test-protection hook is built
+  from (`plugins/waypoint/hooks/lib/`), each on its own: globs and path resolution, the git
+  queries, test-file and run-record classification, active-run identity, declaration parsing,
+  agent scopes, Bash command inspection, snapshots and the integrity log.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
   no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js`, `test-eval-graders.js`, `test-eval-sets.js`, `grader-accuracy.js --check` and `test-protect-tests-hook.js`.
 
