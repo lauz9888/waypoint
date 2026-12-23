@@ -81,7 +81,10 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   workspaces plus hand-made transcripts, honest and faulty), no model needed.
 - `test-protect-tests-hook.js` — tests the plugin's test-protection hook
   (`plugins/waypoint/hooks/protect-test-expectations.js`): which agents' edits it refuses, with and
-  without a declaration, through Bash, and as a real process on stdin/stdout; and that
+  without a declaration, through Bash, and as a real process on stdin/stdout; that it refuses
+  changes to the run records a declaration is checked against (requirements, design, state,
+  `.waypoint/config.json`) and counts a declaration only while the requirements match their
+  approved hash; and that
   `hooks/hooks.json` wires it up.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
   no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js` and `test-protect-tests-hook.js`.

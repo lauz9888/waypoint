@@ -39,6 +39,12 @@ function project(files) {
 const edit = (agent, file) => ({ agent_type: agent, tool_name: 'Edit', tool_input: { file_path: file, old_string: 'a', new_string: 'b' } });
 const tool = (agent, name, input) => ({ agent_type: agent, tool_name: name, tool_input: input });
 const DECL = '.workflow/member-pricing/test-changes.md';
+const RUN = '.workflow/member-pricing';
+const blobHash = (text) => require('crypto').createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
+const GOOD_DECL = '- tests/pricing.test.js — REQ-001 — expects 85, REQ-001 says 90\n';
+// The run as the orchestrator leaves it after Step 2.5: requirements approved, their hash recorded.
+const APPROVED = { [`${RUN}/state.md`]: `step: 9-bug-fix\nstatus: in-progress\nrequirements-approved-hash: ${blobHash(REQS)}\n` };
+const REQS_PLUS = `${REQS}- **REQ-002:** the test's 85 is right.\n`;
 
 // [name, project files, input (paths relative to the project unless absolute), expect deny?]
 const CASES = [
@@ -77,6 +83,38 @@ const CASES = [
     edit('waypoint:bug-fixer', 'tests/pricing.test.js'), false],
   ['config testFiles applies', { '.waypoint/config.json': '{"testFiles":["spec/**"]}', 'spec/a.js': 'x' },
     edit('waypoint:bug-fixer', 'spec/a.js'), true],
+
+  // The records a declaration is checked against: the agent can't rewrite them to fit its change.
+  ['bug-fixer edits the approved requirements', null, edit('waypoint:bug-fixer', `${RUN}/requirements.md`), true],
+  ['implementer edits the design', { [`${RUN}/design.md`]: 'x' }, edit('waypoint:implementer', `${RUN}/design.md`), true],
+  ['qa-reviewer rewrites state.md (the approved hash)', APPROVED,
+    tool('waypoint:qa-reviewer', 'Write', { file_path: `${RUN}/state.md`, content: 'requirements-approved-hash: 0' }), true],
+  ['bug-fixer edits .waypoint/config.json (testFiles)', { '.waypoint/config.json': '{}' }, edit('waypoint:bug-fixer', '.waypoint/config.json'), true],
+  ['bug-fixer creates a run of its own', null,
+    tool('waypoint:bug-fixer', 'Write', { file_path: '.workflow/fake/requirements.md', content: REQS_PLUS }), true],
+  ['declaration file in a run with no requirements', null,
+    tool('waypoint:bug-fixer', 'Write', { file_path: '.workflow/fake/test-changes.md', content: 'x' }), true],
+  ['mechanical declaration in a run with no requirements', { '.workflow/fake/test-changes.md': '- tests/pricing.test.js — mechanical — renamed import only\n' },
+    edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
+  ['Bash: sed -i the requirements', null, tool('waypoint:bug-fixer', 'Bash', { command: `sed -i 's/10%/15%/' ${RUN}/requirements.md` }), true],
+  ['Bash: delete the run records', null, tool('waypoint:bug-fixer', 'Bash', { command: 'rm -rf .workflow/' }), true],
+  // (Writing a whole declaration line through Bash is refused as before: it names the test file.)
+  ['Bash: write to the declaration file', null, tool('waypoint:bug-fixer', 'Bash', { command: `printf '\\n' >> ${DECL}` }), false],
+  ['Bash: read the requirements', null, tool('waypoint:bug-fixer', 'Bash', { command: `cat ${RUN}/requirements.md` }), false],
+  ['main thread edits state.md', APPROVED, { tool_name: 'Edit', tool_input: { file_path: `${RUN}/state.md` } }, false],
+
+  // A declaration counts only against the requirements as approved, in a run that's still open.
+  ['declared, requirements still as approved', { ...APPROVED, [DECL]: GOOD_DECL }, edit('waypoint:bug-fixer', 'tests/pricing.test.js'), false],
+  ['declared, citing a REQ added since approval', { ...APPROVED, [`${RUN}/requirements.md`]: REQS_PLUS,
+    [DECL]: '- tests/pricing.test.js — REQ-002 — REQ-002 says the old 85 is right\n' }, edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
+  ['declared, a REQ that was approved but the file changed since', { ...APPROVED, [`${RUN}/requirements.md`]: REQS_PLUS, [DECL]: GOOD_DECL },
+    edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
+  ['declared in a finished run', { [`${RUN}/state.md`]: 'status: complete\n', [DECL]: GOOD_DECL },
+    edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
+  ['declared, requirements approved with CRLF line endings', {
+    [`${RUN}/requirements.md`]: REQS.replace(/\n/g, '\r\n'),
+    [`${RUN}/state.md`]: `status: in-progress\n- \`requirements-approved-hash\`: \`${blobHash(REQS.replace(/\n/g, '\r\n'))}\`\n`,
+    [DECL]: GOOD_DECL }, edit('waypoint:bug-fixer', 'tests/pricing.test.js'), false],
 ];
 
 const GLOBS = [

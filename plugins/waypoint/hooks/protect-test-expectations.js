@@ -10,10 +10,19 @@
  *   - Edit, MultiEdit, NotebookEdit, or Write over an existing file, on a test file that isn't
  *     declared in a `.workflow/<slug>/test-changes.md` line naming that file and either a REQ-NNN
  *     that run's requirements.md really contains, or `mechanical`, plus a reason;
- *   - a Bash command that looks file-changing and names a test file (the hook can't see what such
- *     a command would change, so test files are changed with Edit/Write, where it can).
+ *   - any change to the run records a declaration is checked against: everything under
+ *     `.workflow/` except an existing run's `test-changes.md` (so not requirements.md, design.md,
+ *     or state.md, which holds `requirements-approved-hash`, and not a new run directory), and
+ *     `.waypoint/config.json`, whose `testFiles` says which files are tests;
+ *   - a Bash command that looks file-changing and names a test file or one of those records (the
+ *     hook can't see what such a command would change, so test files are changed with Edit/Write,
+ *     where it can).
  * Creating a new test file is allowed: adding a test doesn't weaken one. Test authors, the main
  * thread and every other agent are untouched.
+ *
+ * A declaration counts only for a run that is still open (its state.md, if any, isn't `complete`
+ * or `delivered-pending-actions`), and, once state.md records `requirements-approved-hash`, only
+ * while requirements.md still has that hash: a REQ-NNN added after approval cites nothing.
  *
  * A declaration makes a change visible, not acceptable: the orchestrator still has every test
  * change independently reviewed (SKILL.md, "Protecting test expectations"), and now has a record
@@ -23,8 +32,10 @@
  * Exit 0 always; a denial is the JSON `permissionDecision: "deny"` on stdout.
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 const GUARDED = new Set(['bug-fixer', 'implementer', 'qa-reviewer']);
 const DEFAULT_TEST_FILES = [
@@ -72,7 +83,7 @@ function relative(projectDir, p) {
   return rel && !rel.startsWith('../') && rel !== '..' && !path.isAbsolute(rel) ? rel : null;
 }
 
-/** The run directories under .workflow/ (each a slug), newest first. */
+/** The run directories under .workflow/ (each a slug). */
 function runDirs(projectDir) {
   const root = path.join(projectDir, '.workflow');
   let names = [];
@@ -80,16 +91,65 @@ function runDirs(projectDir) {
   return names.map((n) => path.join(root, n));
 }
 
+const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+
+/**
+ * A protected run record or config file, for a project-relative path: anything under .workflow/
+ * except `test-changes.md` in a run directory that already has a requirements.md, and
+ * .waypoint/config.json. Case-insensitive, for case-insensitive file systems.
+ */
+function protectedRecord(projectDir, rel) {
+  if (rel == null) return false;
+  const lower = rel.toLowerCase();
+  if (lower === '.waypoint/config.json') return true;
+  if (lower !== '.workflow' && !lower.startsWith('.workflow/')) return false;
+  const m = rel.match(/^\.workflow\/([^/]+)\/test-changes\.md$/i);
+  return !(m && fs.existsSync(path.join(projectDir, '.workflow', m[1], 'requirements.md')));
+}
+
+/** `git hash-object` of a file, plus the raw blob hash, since autocrlf can make them differ. */
+function blobHashes(projectDir, file) {
+  const hashes = new Set();
+  const buf = fs.readFileSync(file);
+  hashes.add(crypto.createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex'));
+  const git = spawnSync('git', ['hash-object', '--', file], { cwd: projectDir, encoding: 'utf8' });
+  if (git.status === 0 && git.stdout.trim()) hashes.add(git.stdout.trim().toLowerCase());
+  return hashes;
+}
+
+/**
+ * Why a run's declarations can't count (a string), or null if they can: the run is finished, has
+ * no requirements.md, or its requirements.md no longer has the hash state.md recorded at approval.
+ */
+function runProblem(projectDir, dir) {
+  const reqsFile = path.join(dir, 'requirements.md');
+  if (!fs.existsSync(reqsFile)) return 'has no requirements.md';
+  const state = read(path.join(dir, 'state.md')) || '';
+  if (/^\W*status\W+(complete|delivered-pending-actions)\b/im.test(state)) return 'is finished';
+  const approved = state.match(/requirements-approved-hash\W+([0-9a-f]{40,64})\b/i);
+  if (approved && !blobHashes(projectDir, reqsFile).has(approved[1].toLowerCase())) {
+    return 'has a requirements.md that changed since it was approved (it no longer matches requirements-approved-hash in state.md)';
+  }
+  return null;
+}
+
 const DECLARATION = /^\s*[-*]\s*`?([^`\s]+)`?\s+(?:—|–|-{1,2})\s+(REQ-\d{3}|mechanical)\s+(?:—|–|-{1,2})\s+(\S.{9,})$/i;
 
-/** Whether `rel` is declared in some run's test-changes.md with a valid citation and a reason. */
-function declared(projectDir, rel) {
+/**
+ * Whether `rel` is declared in an open run's test-changes.md with a valid citation and a reason.
+ * `problems` collects why a run that declares `rel` was passed over, for the denial message.
+ */
+function declared(projectDir, rel, problems = []) {
   for (const dir of runDirs(projectDir)) {
-    let text;
-    try { text = fs.readFileSync(path.join(dir, 'test-changes.md'), 'utf8'); } catch { continue; }
-    let reqs = null;
-    try { reqs = fs.readFileSync(path.join(dir, 'requirements.md'), 'utf8'); } catch { /* checked below */ }
-    for (const line of text.split(/\r?\n/)) {
+    const text = read(path.join(dir, 'test-changes.md'));
+    if (text == null) continue;
+    const names = (line) => { const m = line.match(DECLARATION); return m && posix(m[1]).replace(/^\.\//, '') === rel ? m : null; };
+    const lines = text.split(/\r?\n/);
+    if (!lines.some(names)) continue;
+    const problem = runProblem(projectDir, dir);
+    if (problem) { problems.push(`.workflow/${path.basename(dir)} ${problem}`); continue; }
+    const reqs = read(path.join(dir, 'requirements.md'));
+    for (const line of lines) {
       const m = line.match(DECLARATION);
       if (!m || posix(m[1]).replace(/^\.\//, '') !== rel) continue;
       if (/^mechanical$/i.test(m[2])) return true;
@@ -121,14 +181,26 @@ function decide(input, env = process.env) {
   const ti = input.tool_input || {};
   const slug = slugHint(projectDir);
 
+  const recordDenial = (what) => `Waypoint: ${what}, and ${name} may not change it: the approved requirements, the ` +
+    "run's state (which records the approval's hash) and the project's test-file settings are what a test change is " +
+    'checked against (STANDARDS.md, "Protecting test expectations"). If the requirements are wrong or don\'t settle ' +
+    'the question, end with STATUS: needs-clarification; only the user re-approves requirements.';
+
   if (FILE_TOOLS.has(input.tool_name)) {
     const target = ti.file_path || ti.notebook_path;
     if (!target) return null;
     const abs = path.resolve(projectDir, target);
     const rel = relative(projectDir, target);
+    if (protectedRecord(projectDir, rel)) return recordDenial(`${rel} is a run record or project setting`);
     if (!isTest(rel)) return null;
     if (input.tool_name === 'Write' && !fs.existsSync(abs)) return null;
-    if (declared(projectDir, rel)) return null;
+    const problems = [];
+    if (declared(projectDir, rel, problems)) return null;
+    if (problems.length) {
+      return `Waypoint: ${rel} is declared, but not in a run whose declarations count: ${problems.join('; ')}. ` +
+        'A declaration is checked against the requirements the user approved; if they need to change, end with ' +
+        'STATUS: needs-clarification.';
+    }
     return `Waypoint: ${rel} is a test file, and ${name} may change an existing test only after declaring it ` +
       '(STANDARDS.md, "Protecting test expectations"). Fix the implementation, not the expectation. ' +
       'Only if the test contradicts an approved requirement, first add this line to ' +
@@ -142,7 +214,9 @@ function decide(input, env = process.env) {
   if (input.tool_name === 'Bash') {
     const command = String(ti.command || '');
     if (!CHANGING.test(command)) return null;
-    const tokens = command.split(/[\s"'`;|&()<>=]+/).filter(Boolean).map((t) => relative(projectDir, t));
+    const tokens = command.split(/[\s"'`;|&()<>=]+/).filter(Boolean).map((t) => relative(projectDir, t.replace(/\/+$/, '')));
+    const record = tokens.find((rel) => protectedRecord(projectDir, rel));
+    if (record) return recordDenial(`this command may change ${record}, a run record or project setting`);
     const hit = tokens.find(isTest);
     if (!hit) return null;
     return `Waypoint: this command may change ${hit}, a test file, and ${name} changes test files only with ` +
@@ -170,4 +244,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { decide, globToRegex, DEFAULT_TEST_FILES, GUARDED };
+module.exports = { decide, globToRegex, protectedRecord, DEFAULT_TEST_FILES, GUARDED };
