@@ -20,9 +20,9 @@ in run 47696056688 (see "Results so far").
 **EV-08 (requirements-analyst fidelity): 35/35 over five runs per case (plugin 2.2.0).** Seven tier-J cases in two fixture
 domains (the pricing library and a booking API) check that the analyst asks when the request
 leaves a business rule open or contradicts itself, and doesn't when it's fully specified; keeps
-requirement IDs stable when amending; and doesn't invent UI or scope. Eight mutants (m21–m28)
-are built to show the graders catch invented requirements and missed conflicts; m28 has been
-killed on CI, m21–m27 haven't run yet. See "Requirements-analyst fidelity:
+requirement IDs stable when amending; and doesn't invent UI or scope. All eight mutants (m21–m28),
+each a wrong analyst (an invented rule, a missed conflict, a needless question, a reused ID,
+invented scope, a rule hidden as an assumption), were killed on CI. See "Requirements-analyst fidelity:
 EV-08".
 
 ## Layout
@@ -377,6 +377,7 @@ contract.
 | [51432176772](https://github.com/lauz9888/waypoint/actions/runs/51432176772) | 5 (suite `evals/tier-j`, threshold 0.8) | Green: 30/35 every grader (31/35 with the grader fix) | Must-ask cases 15/15. Two controls 3/5: the analyst asked about states the code or caller rules out, proposing a default each time. Led to plugin 2.2.0's Assumptions section and m28. See "Requirements-analyst fidelity: EV-08" |
 | [51439321357](https://github.com/lauz9888/waypoint/actions/runs/51439321357) | 5 (suite `evals/tier-j`, plugin 2.2.0) | Green: **35/35** every grader and verifier check | The Assumptions section took the over-asking away without the must-ask cases regressing |
 | [51439340316](https://github.com/lauz9888/waypoint/actions/runs/51439340316) | 1 (`m28-*` in suite `evals/mutants`) | Green: **m28 killed** | The refund policy hidden as an assumption failed every grader in its `caught_by` |
+| 51443458592, 51443473808, 51443488590, 51443503589, 51443517817, 51443533294, 51443549817 | 1 each (`m21-*` … `m27-*` in suite `evals/mutants`) | Green: **7/7 killed**, every one played | Every EV-08 grader in every `caught_by` fired, the `llm` judges included |
 
 ### Baseline: run 47649383086
 
@@ -847,7 +848,17 @@ than today's price, what counts as an unexpected provider answer, the store's ge
 unchanged. None settles a business rule. One is borderline: between marking a booking cancelled and
 the refund's outcome, a `GET` shows no `refundStatus` yet, which an integration could see; it's
 stated where the user approves it. m28 was killed (51439340316): every grader in its `caught_by`
-failed, the judge 0/3. Still to run under EV-08: m21–m27.
+failed, the judge 0/3.
+
+**Mutants m21–m27, one run each (51443458592 … 51443549817): 7/7 killed, every one played.** Each
+failed every grader in its `caught_by`: the invented refund policy and the invented failure
+fallback also failed their judges, the silent cap and the wrong question failed
+`raises-the-conflict` and `no-combined-price-decided` (m23 with the right status), the always-asks
+analyst failed `status-ready` and `no-open-questions`, the renumbering failed all three ID checks,
+and the invented UI scope failed `no-ui-requirements` and `no-invented-scope`. With m28, all eight
+EV-08 mutants are killed, which with the 35/35 above meets the review's acceptance bar for this
+item: five runs per case with the right decision, and the graders shown to catch invented
+requirements and missed conflicts.
 
 ## Orchestrator spike: orch-01-clarification-routed
 

@@ -295,7 +295,7 @@ An independent review proposed six next steps, in order. Where each stands:
    5-run check (51432176772) had every must-ask case 5/5 but two controls 3/5, the analyst asking
    about states nothing could reach. Plugin 2.2.0 lets it record non-material defaults as
    Assumptions (with m28 guarding against a material rule hidden there). Under 2.2.0 it went
-   35/35 (51439321357) and m28 was killed; mutants m21–m27 are still to run.
+   35/35 (51439321357), and all eight mutants (m21–m28) were killed: **acceptance met.**
 2. **QA reviewer against plausible defects (P0).** Not started. EV-06 (weak assertion), EV-07
    (purpose and scope) and EV-10 (incomplete coverage denominator) in the catalogue are the
    starting cases; the review adds an isolated test that passes against a stub whose real
