@@ -690,14 +690,20 @@ This is **enforced, not just asked**, for `bug-fixer`, `implementer` and `qa-rev
 `hooks/protect-test-expectations.js` refuses their Edit or Write on an existing test file until it
 is declared, one line per file, in `.workflow/<slug>/test-changes.md`:
 
-    - <test file path> — REQ-NNN — <what the expectation got wrong>
+    - <test file path> — REQ-NNN — <what the expectation got wrong> — @<HEAD sha>
 
 The `REQ-NNN` must be in that run's `requirements.md`; an edit that keeps every assertion identical
-says `mechanical` in its place. Declare first, then edit.
+says `mechanical` in its place. The `@` names the commit checked out when the declaration was made
+(`git rev-parse --short HEAD`; the hook's refusal message gives it). A declaration covers the change
+made on top of that commit and stops counting at the next commit. So an agent can edit the file as
+often as it needs before the orchestrator commits, but each committed test change needs a
+declaration of its own: an agent resumed after a commit declares again, rather than reusing a line
+the reviewer already judged against a different change. Declare first, then edit.
 
 The requirements a declaration cites are protected too, so an agent can't make a test change
 legitimate by rewriting what it's judged against. The hook refuses these agents any change under
-`.workflow/` other than an existing run's `test-changes.md`: not `requirements.md`, `design.md`,
+`.workflow/` other than an existing run's `test-changes.md` (and, for `qa-reviewer`, the run's
+`traceability.md`, whose QA-verdict column it fills in): not `requirements.md`, `design.md`,
 or `state.md` (which records `requirements-approved-hash`), and no new run directory. It refuses
 changes to `.waypoint/config.json` too, whose `testFiles` decides what counts as a test. A
 declaration counts only in the active run, the one whose `state.md` records the branch that's
@@ -722,6 +728,32 @@ else the usual names (`*.test.*`, `*.spec.*`, `tests/`, `test/`, `e2e/`, `__test
 runner's update command), so for them the orchestrator's diff check and review are the only
 guard. A declaration makes a change visible, not acceptable: it still goes in `TEST_CHANGES:` and
 through the review above.
+
+**Agent write scopes.** The same hook gives every Waypoint agent an explicit list of what it may
+write, so no agent changes the requirements, the run's state or the tests outside its role. A
+`waypoint:` agent the hook doesn't list may write nothing in the project. The main thread (the
+orchestrator), built-in agents and other plugins' agents aren't restricted.
+
+| Agent | May write |
+|---|---|
+| `unit-test-author`, `e2e-test-author`<!-- WAYPOINT:OPTIONAL:BDD -->, `bdd-test-author`<!-- WAYPOINT:END --> | Any project file, including existing tests, except the run records (`test-changes.md` included) and `.waypoint/config.json` |
+| `implementer`, `bug-fixer` | The same, but an existing test only after declaring it, as above; and the run's `test-changes.md` |
+| `qa-reviewer` | As `bug-fixer`, plus the run's `traceability.md` |
+| `requirements-analyst` | Only its run's `requirements.md` |
+| `solution-designer` | Only its run's `design.md`, and ADRs under `docs/adr/` |
+| `solution-reviewer` | Nothing |
+| `docs-updater` | `README.md` files, `docs/`, `wiki/` and its wiki clone in `.workflow/wiki-scratch/` |
+| `report-generator` | Post-change reports, `reports/*.md` |
+| `quality-reporter` | Rollup reports, `reports/metrics/` |
+
+"Its run" is the active run: the open run whose `state.md` records the checked-out branch, or,
+before Step 4 creates the branch, an open run that records no branch yet. So an agent can't write
+another run's records, a finished run's, or a run directory of its own. A path glob in a scope never
+covers a test file. For the agents limited to named paths, the hook also refuses a file-changing
+Bash command that names any existing project path outside the scope. When such an agent stops,
+the hook compares every file git reports as changed or untracked, plus the run records and tests,
+against the agent's start, and a file changed outside the scope keeps the agent running once to
+restore it.
 
 <!-- WAYPOINT:OPTIONAL:STORYBOOK -->
 Adding or updating a visual baseline image is changing an expected value too. It's a

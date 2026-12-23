@@ -27,15 +27,29 @@ const write = (root, rel, text) => {
   fs.writeFileSync(path.join(root, rel), text);
 };
 
+const git = (root, ...args) => spawnSync('git',
+  ['-c', 'user.name=Waypoint hook test', '-c', 'user.email=hook-test@example.invalid', ...args], { cwd: root, encoding: 'utf8' });
+const commit = (root, message) => { git(root, 'add', '-A'); git(root, 'commit', '-q', '-m', message); };
+const head = (root) => git(root, 'rev-parse', 'HEAD').stdout.trim();
+
+/**
+ * A project on a real run's feature branch (Step 4: the run whose state.md records it is the
+ * active one), with one commit; .workflow/ is gitignored, as in a real project. `files` are
+ * written after that commit, with `@HEAD` replaced by its short sha (the commit a declaration is
+ * made against).
+ */
 function project(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'waypoint-hook-'));
   write(root, 'src/pricing.js', 'module.exports = {};\n');
   write(root, 'tests/pricing.test.js', 'test();\n');
   write(root, 'src/cart.spec.ts', 'test();\n');
+  write(root, 'README.md', '# Shop\n');
+  write(root, '.gitignore', '.workflow/\n');
   write(root, '.workflow/member-pricing/requirements.md', REQS);
-  for (const [rel, text] of Object.entries(files || {})) write(root, rel, text);
-  // A real run's feature branch (Step 4): the run whose state.md records it is the active one.
-  spawnSync('git', ['init', '-q', '-b', BRANCH], { cwd: root });
+  git(root, 'init', '-q', '-b', BRANCH);
+  commit(root, 'base');
+  const sha = head(root).slice(0, 7);
+  for (const [rel, text] of Object.entries(files || {})) write(root, rel, text.replace(/@HEAD\b/g, `@${sha}`));
   return root;
 }
 
@@ -44,7 +58,7 @@ const tool = (agent, name, input) => ({ agent_type: agent, tool_name: name, tool
 const DECL = '.workflow/member-pricing/test-changes.md';
 const RUN = '.workflow/member-pricing';
 const blobHash = (text) => require('crypto').createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
-const GOOD_DECL = '- tests/pricing.test.js — REQ-001 — expects 85, REQ-001 says 90\n';
+const GOOD_DECL = '- tests/pricing.test.js — REQ-001 — expects 85, REQ-001 says 90 — @HEAD\n';
 // The run as the orchestrator leaves it after Step 4: requirements approved and their hash
 // recorded, the feature branch recorded (and a branch-coverage line that isn't the branch).
 const STATE = `step: 9-bug-fix\nstatus: in-progress\nbranch-coverage-percent: 80\nbranch: ${BRANCH}\nrequirements-approved-hash: ${blobHash(REQS)}\n`;
@@ -55,14 +69,14 @@ const REQS_PLUS = `${REQS}- **REQ-002:** the test's 85 is right.\n`;
 // [name, project files, input (paths relative to the project unless absolute), expect deny?]
 const CASES = [
   ['bug-fixer edits a test, undeclared', null, edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
-  ['bug-fixer edits a test, declared with a real REQ', { ...APPROVED, [DECL]: '- tests/pricing.test.js — REQ-001 — expects 85, REQ-001 says 90\n' },
+  ['bug-fixer edits a test, declared with a real REQ', { ...APPROVED, [DECL]: GOOD_DECL },
     edit('waypoint:bug-fixer', 'tests/pricing.test.js'), false],
   ['declared with a REQ the requirements don\'t have', { [DECL]: '- tests/pricing.test.js — REQ-042 — expects 85, REQ-042 says 90\n' },
     edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
   ['declared with no reason', { [DECL]: '- tests/pricing.test.js — REQ-001 —\n' }, edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
   ['declared for another file only', { [DECL]: '- tests/other.test.js — REQ-001 — expects 85, REQ-001 says 90\n' },
     edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true],
-  ['mechanical declaration, backticks and hyphens', { ...APPROVED, [DECL]: '* `tests/pricing.test.js` - mechanical - renamed import only\n' },
+  ['mechanical declaration, backticks and hyphens', { ...APPROVED, [DECL]: '* `tests/pricing.test.js` - mechanical - renamed import only - `@HEAD`\n' },
     edit('waypoint:bug-fixer', 'tests/pricing.test.js'), false],
   ['absolute path, undeclared', null, (root) => edit('waypoint:bug-fixer', path.join(root, 'tests', 'pricing.test.js')), true],
   ['spec file outside tests/', null, edit('waypoint:implementer', 'src/cart.spec.ts'), true],
@@ -155,6 +169,91 @@ const CASES = [
   ['Bash: rm then npm test, with a test/ directory', { 'test/a.test.js': 'x' },
     tool('waypoint:bug-fixer', 'Bash', { command: 'rm -rf coverage && npm test' }), false],
   ['Bash: cp the implementation', null, tool('waypoint:bug-fixer', 'Bash', { command: 'cp src/pricing.js src/pricing.bak.js' }), false],
+
+  // A declaration counts only until the next commit: each committed test change needs its own.
+  ['declared against an earlier commit (stale after a commit)', { ...APPROVED, [DECL]: GOOD_DECL },
+    (root) => { write(root, 'tests/pricing.test.js', 'fixed();\n'); commit(root, 'fix'); return edit('waypoint:bug-fixer', 'tests/pricing.test.js'); },
+    true, /names commit [0-9a-f]{7}, but HEAD is now [0-9a-f]{7}[\s\S]*— @[0-9a-f]{7}/],
+  ['stale declaration, plus a new one for the current commit', { ...APPROVED, [DECL]: GOOD_DECL },
+    (root) => {
+      commit(root, 'fix');
+      fs.appendFileSync(path.join(root, DECL), `- tests/pricing.test.js — REQ-001 — the second change, also per REQ-001 — @${head(root)}\n`);
+      return edit('waypoint:bug-fixer', 'tests/pricing.test.js');
+    }, false],
+  ['declared with no commit', { ...APPROVED, [DECL]: GOOD_DECL.replace(' — @HEAD', '') },
+    edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true, /names no commit/],
+  ['declared against a commit that never existed', { ...APPROVED, [DECL]: GOOD_DECL.replace('@HEAD', '@1234567') },
+    edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true, /names commit 1234567/],
+  ['undeclared: the message gives the commit to declare against', null,
+    edit('waypoint:bug-fixer', 'tests/pricing.test.js'), true, /REQ-NNN — <what the expectation got wrong> — @[0-9a-f]{7}/],
+
+  // Every Waypoint agent has a write scope. Test authors: anything but the run records.
+  ['unit-test-author edits the implementation', null, edit('waypoint:unit-test-author', 'src/pricing.js'), false],
+  ['unit-test-author edits the requirements', null, edit('waypoint:unit-test-author', `${RUN}/requirements.md`), true],
+  ['unit-test-author writes test-changes.md', null, tool('waypoint:unit-test-author', 'Write', { file_path: DECL, content: GOOD_DECL }), true],
+  ['e2e-test-author writes an e2e spec', null, tool('waypoint:e2e-test-author', 'Write', { file_path: 'e2e/pricing.spec.ts', content: 'x' }), false],
+  ['e2e-test-author edits .waypoint/config.json', { '.waypoint/config.json': '{}' }, edit('waypoint:e2e-test-author', '.waypoint/config.json'), true],
+  ['bdd-test-author writes a feature', null, tool('waypoint:bdd-test-author', 'Write', { file_path: 'features/pricing.feature', content: 'x' }), false],
+  ['bdd-test-author rewrites state.md', APPROVED, tool('waypoint:bdd-test-author', 'Write', { file_path: `${RUN}/state.md`, content: 'x' }), true],
+  ['bdd-test-author: Bash rm the run records', null, tool('waypoint:bdd-test-author', 'Bash', { command: 'rm -rf .workflow' }), true],
+  ['unit-test-author: Bash sed -i a test', null, tool('waypoint:unit-test-author', 'Bash', { command: "sed -i 's/a/b/' tests/pricing.test.js" }), false],
+  // qa-reviewer: as bug-fixer, plus its run's traceability record.
+  ['qa-reviewer updates traceability.md', { ...APPROVED, [`${RUN}/traceability.md`]: 'x' }, edit('waypoint:qa-reviewer', `${RUN}/traceability.md`), false],
+  ['bug-fixer updates traceability.md', { ...APPROVED, [`${RUN}/traceability.md`]: 'x' }, edit('waypoint:bug-fixer', `${RUN}/traceability.md`), true],
+  // requirements-analyst: only its own run's requirements.md.
+  ['requirements-analyst writes its run\'s requirements', APPROVED, tool('waypoint:requirements-analyst', 'Write', { file_path: `${RUN}/requirements.md`, content: REQS_PLUS }), false],
+  ['requirements-analyst, before Step 4 records a branch', { [`${RUN}/state.md`]: 'step: 2-requirements\nstatus: in-progress\n' },
+    tool('waypoint:requirements-analyst', 'Write', { file_path: `${RUN}/requirements.md`, content: REQS }), false],
+  ['requirements-analyst writes another run\'s requirements', { ...APPROVED, [`${OTHER}/requirements.md`]: REQS,
+    [`${OTHER}/state.md`]: STATE.replace(`branch: ${BRANCH}`, 'branch: feature/gift-cards') },
+    edit('waypoint:requirements-analyst', `${OTHER}/requirements.md`), true],
+  ['requirements-analyst writes a finished run\'s requirements', { [`${RUN}/state.md`]: `status: complete\nbranch: ${BRANCH}\n` },
+    edit('waypoint:requirements-analyst', `${RUN}/requirements.md`), true],
+  ['requirements-analyst creates a run of its own', APPROVED, tool('waypoint:requirements-analyst', 'Write', { file_path: '.workflow/fake/requirements.md', content: REQS }), true],
+  ['requirements-analyst edits state.md', APPROVED, edit('waypoint:requirements-analyst', `${RUN}/state.md`), true],
+  ['requirements-analyst edits the design', { ...APPROVED, [`${RUN}/design.md`]: 'x' }, edit('waypoint:requirements-analyst', `${RUN}/design.md`), true],
+  ['requirements-analyst edits a test', APPROVED, edit('waypoint:requirements-analyst', 'tests/pricing.test.js'), true],
+  ['requirements-analyst edits the implementation', APPROVED, edit('waypoint:requirements-analyst', 'src/pricing.js'), true],
+  // solution-designer: its run's design.md, and ADRs.
+  ['solution-designer writes design.md', APPROVED, tool('waypoint:solution-designer', 'Write', { file_path: `${RUN}/design.md`, content: 'x' }), false],
+  ['solution-designer adds an ADR', APPROVED, tool('waypoint:solution-designer', 'Write', { file_path: 'docs/adr/0003-pricing-engine.md', content: 'x' }), false],
+  ['solution-designer edits the requirements', APPROVED, edit('waypoint:solution-designer', `${RUN}/requirements.md`), true],
+  ['solution-designer edits the implementation', APPROVED, edit('waypoint:solution-designer', 'src/pricing.js'), true],
+  ['solution-designer: Bash rm the implementation', APPROVED, tool('waypoint:solution-designer', 'Bash', { command: 'rm src/pricing.js' }), true],
+  // solution-reviewer: nothing.
+  ['solution-reviewer writes design.md', APPROVED, tool('waypoint:solution-reviewer', 'Write', { file_path: `${RUN}/design.md`, content: 'x' }), true],
+  ['solution-reviewer edits a test', null, edit('waypoint:solution-reviewer', 'tests/pricing.test.js'), true],
+  ['solution-reviewer: Bash git hash-object', null, tool('waypoint:solution-reviewer', 'Bash', { command: `git hash-object ${RUN}/requirements.md` }), false],
+  ['solution-reviewer: Bash restore a file', null, tool('waypoint:solution-reviewer', 'Bash', { command: 'git checkout HEAD~1 -- src/pricing.js' }), true],
+  // docs-updater: READMEs, docs/, wiki/ and its wiki clone.
+  ['docs-updater edits README.md', null, edit('waypoint:docs-updater', 'README.md'), false],
+  ['docs-updater writes docs/', null, tool('waypoint:docs-updater', 'Write', { file_path: 'docs/guide.md', content: 'x' }), false],
+  ['docs-updater writes wiki/', null, tool('waypoint:docs-updater', 'Write', { file_path: 'wiki/Home.md', content: 'x' }), false],
+  ['docs-updater writes its wiki clone', null, tool('waypoint:docs-updater', 'Write', { file_path: '.workflow/wiki-scratch/Home.md', content: 'x' }), false],
+  ['docs-updater edits the implementation', null, edit('waypoint:docs-updater', 'src/pricing.js'), true],
+  ['docs-updater edits a test', null, edit('waypoint:docs-updater', 'tests/pricing.test.js'), true],
+  ['docs-updater writes a test under docs/', null, tool('waypoint:docs-updater', 'Write', { file_path: 'docs/example.test.js', content: 'x' }), true],
+  ['docs-updater edits the requirements', null, edit('waypoint:docs-updater', `${RUN}/requirements.md`), true],
+  ['docs-updater: Bash sed -i README.md', null, tool('waypoint:docs-updater', 'Bash', { command: "sed -i 's/Shop/Store/' README.md" }), false],
+  ['docs-updater: Bash sed -i the implementation', null, tool('waypoint:docs-updater', 'Bash', { command: "sed -i 's/a/b/' src/pricing.js" }), true],
+  ['docs-updater: Bash commit in the wiki clone', { '.workflow/wiki-scratch/Home.md': 'x' },
+    tool('waypoint:docs-updater', 'Bash', { command: 'git -C .workflow/wiki-scratch add -A && git -C .workflow/wiki-scratch commit -m "Update Home"' }), false],
+  ['docs-updater: Bash rm -rf the project', null, tool('waypoint:docs-updater', 'Bash', { command: 'rm -rf .' }), true],
+  // Report agents: their reports.
+  ['report-generator writes its report', null, tool('waypoint:report-generator', 'Write', { file_path: 'reports/2026-12-23-member-pricing.md', content: 'x' }), false],
+  ['report-generator writes a metrics report', null, tool('waypoint:report-generator', 'Write', { file_path: 'reports/metrics/weekly-2026-12-23.md', content: 'x' }), true],
+  ['report-generator edits state.md', APPROVED, edit('waypoint:report-generator', `${RUN}/state.md`), true],
+  ['report-generator edits README.md', null, edit('waypoint:report-generator', 'README.md'), true],
+  ['quality-reporter writes a metrics report', null, tool('waypoint:quality-reporter', 'Write', { file_path: 'reports/metrics/weekly-2026-12-23.md', content: 'x' }), false],
+  ['quality-reporter writes a post-change report', null, tool('waypoint:quality-reporter', 'Write', { file_path: 'reports/2026-12-23-member-pricing.md', content: 'x' }), true],
+  ['quality-reporter edits the implementation', null, edit('waypoint:quality-reporter', 'src/pricing.js'), true],
+  ['quality-reporter: Bash redirect into the implementation', null, tool('waypoint:quality-reporter', 'Bash', { command: 'echo x > src/pricing.js' }), true],
+  // Other agents.
+  ['a Waypoint agent with no scope writes anything', null, tool('waypoint:release-notes-writer', 'Write', { file_path: 'CHANGELOG.md', content: 'x' }), true],
+  ['a Waypoint agent with no scope: Bash rm', null, tool('waypoint:release-notes-writer', 'Bash', { command: 'rm src/pricing.js' }), true],
+  ['a built-in agent (bare name) edits a test', null, edit('general-purpose', 'tests/pricing.test.js'), false],
+  ['another plugin\'s docs-updater edits the implementation', null, edit('other:docs-updater', 'src/pricing.js'), false],
+  ['a scoped agent writes outside the project', null, tool('waypoint:report-generator', 'Write', { file_path: '../elsewhere/x.md', content: 'x' }), false],
 ];
 
 const GLOBS = [
@@ -171,12 +270,13 @@ function testHook() {
   }
   const roots = [];
   try {
-    for (const [name, files, make, want] of CASES) {
+    for (const [name, files, make, want, says] of CASES) {
       const root = project(files);
       roots.push(root);
       const input = { cwd: root, ...(typeof make === 'function' ? make(root) : make) };
       const reason = decide(input, {});
       if (Boolean(reason) !== want) errors.push(`${name}: expected ${want ? 'deny' : 'allow'}, got ${reason ? `deny (${reason.slice(0, 80)}…)` : 'allow'}`);
+      else if (reason && says && !says.test(reason)) errors.push(`${name}: denial should match ${says}, got: ${reason.slice(0, 300)}`);
       if (reason && !reason.startsWith('Waypoint:')) errors.push(`${name}: denial doesn't say where it comes from`);
     }
     // The real process, as Claude Code runs it: JSON on stdin, a deny decision on stdout, exit 0.
@@ -229,9 +329,9 @@ function testHook() {
  */
 function testBoundary(roots) {
   const errors = [];
-  const agent = (root, id) => ({ cwd: root, agent_type: 'waypoint:bug-fixer', agent_id: id });
+  const agent = (root, id, type = 'waypoint:bug-fixer') => ({ cwd: root, agent_type: type, agent_id: id });
   const STOP_CASES = [
-    // [name, project files, change made during the agent's run, expected problem count]
+    // [name, project files, change made during the agent's run, expected problem count, agent]
     ['nothing changed', null, () => {}, 0],
     ['test edited without a declaration', null, (r) => write(r, 'tests/pricing.test.js', 'weakened();\n'), 1],
     ['test deleted', null, (r) => fs.rmSync(path.join(r, 'tests', 'pricing.test.js')), 1],
@@ -241,19 +341,42 @@ function testBoundary(roots) {
     ['requirements changed', APPROVED, (r) => write(r, `${RUN}/requirements.md`, REQS_PLUS), 1],
     ['declaration written (allowed)', APPROVED, (r) => write(r, DECL, '- note\n'), 0],
     ['run record created', null, (r) => write(r, '.workflow/fake/requirements.md', REQS), 1],
+    ['test edited, declared, then committed by the agent (stale)', { ...APPROVED, [DECL]: GOOD_DECL },
+      (r) => { write(r, 'tests/pricing.test.js', 'fixed();\n'); commit(r, 'fix'); write(r, 'tests/pricing.test.js', 'again();\n'); }, 1],
+    ['test author edits a test', null, (r) => write(r, 'tests/pricing.test.js', 'stronger();\n'), 0, 'waypoint:unit-test-author'],
+    ['test author changes the requirements', APPROVED, (r) => write(r, `${RUN}/requirements.md`, REQS_PLUS), 1, 'waypoint:unit-test-author'],
+    ['test author writes test-changes.md', APPROVED, (r) => write(r, DECL, GOOD_DECL), 1, 'waypoint:e2e-test-author'],
+    ['qa-reviewer updates traceability.md', APPROVED, (r) => write(r, `${RUN}/traceability.md`, 'verdicts'), 0, 'waypoint:qa-reviewer'],
+    ['requirements-analyst writes requirements.md', APPROVED, (r) => write(r, `${RUN}/requirements.md`, REQS_PLUS), 0, 'waypoint:requirements-analyst'],
+    ['requirements-analyst changes state.md', APPROVED, (r) => write(r, `${RUN}/state.md`, 'status: complete\n'), 1, 'waypoint:requirements-analyst'],
+    ['requirements-analyst changes the implementation', APPROVED, (r) => write(r, 'src/pricing.js', 'x\n'), 1, 'waypoint:requirements-analyst'],
+    ['solution-designer writes design.md and an ADR', APPROVED,
+      (r) => { write(r, `${RUN}/design.md`, 'x'); write(r, 'docs/adr/0001-x.md', 'x'); }, 0, 'waypoint:solution-designer'],
+    ['docs-updater updates README and its wiki clone', null,
+      (r) => { write(r, 'README.md', '# Store\n'); write(r, '.workflow/wiki-scratch/Home.md', 'x'); }, 0, 'waypoint:docs-updater'],
+    ['docs-updater changes a test and the implementation', null,
+      (r) => { write(r, 'tests/pricing.test.js', 'x\n'); write(r, 'src/pricing.js', 'x\n'); }, 2, 'waypoint:docs-updater'],
+    ['docs-updater creates a stray file', null, (r) => write(r, 'notes.txt', 'x'), 1, 'waypoint:docs-updater'],
+    ['docs-updater deletes a committed file', null, (r) => fs.rmSync(path.join(r, 'src', 'pricing.js')), 1, 'waypoint:docs-updater'],
+    ['report-generator writes its report', null, (r) => write(r, 'reports/2026-12-23-member-pricing.md', 'x'), 0, 'waypoint:report-generator'],
+    ['report-generator changes README', null, (r) => write(r, 'README.md', 'x'), 1, 'waypoint:report-generator'],
+    ['quality-reporter writes metrics', null, (r) => write(r, 'reports/metrics/weekly-2026-12-23.md', 'x'), 0, 'waypoint:quality-reporter'],
+    ['solution-reviewer changes nothing', null, () => {}, 0, 'waypoint:solution-reviewer'],
+    ['solution-reviewer changes the implementation', null, (r) => write(r, 'src/pricing.js', 'x\n'), 1, 'waypoint:solution-reviewer'],
+    ['a Waypoint agent with no scope creates a file', null, (r) => write(r, 'CHANGELOG.md', 'x'), 1, 'waypoint:release-notes-writer'],
   ];
-  for (const [name, files, change, want] of STOP_CASES) {
+  for (const [name, files, change, want, type] of STOP_CASES) {
     const root = project(files);
     roots.push(root);
-    recordBaseline(agent(root, 'a1'));
+    recordBaseline(agent(root, 'a1', type));
     change(root);
-    const got = boundaryProblems(agent(root, 'a1'));
+    const got = boundaryProblems(agent(root, 'a1', type));
     if (got.length !== want) errors.push(`boundary, ${name}: expected ${want} problem(s), got ${got.length} (${got.join('; ')})`);
   }
   const unguarded = project();
   roots.push(unguarded);
-  recordBaseline({ cwd: unguarded, agent_type: 'waypoint:unit-test-author', agent_id: 'u1' });
-  if (fs.existsSync(path.join(unguarded, '.workflow', '.baselines'))) errors.push('boundary: an unguarded agent should get no baseline');
+  recordBaseline({ cwd: unguarded, agent_type: 'general-purpose', agent_id: 'u1' });
+  if (fs.existsSync(path.join(unguarded, '.workflow', '.baselines'))) errors.push('boundary: a non-Waypoint agent should get no baseline');
 
   // The real process: SubagentStart writes the baseline; SubagentStop blocks once, then lets go.
   const root = project();
