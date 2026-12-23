@@ -171,7 +171,7 @@ plugins/waypoint/evals/
   held-out/             # suite dir: scenarios never used for tuning (see "Sets", below)
   sets.json             # each case's set; frozen cases' version and content hash
   CHANGELOG.md          # one line per frozen case version
-  .selected/            # gitignored; the cases a run covers, copied by select-eval-set.js
+  selected/             # gitignored; the cases a run covers, copied by select-eval-set.js
   baselines/            # committed summaries per plugin version and model
   tier-*/results/       # gitignored; harness output
 scripts/build-eval-fixtures.js

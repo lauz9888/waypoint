@@ -2,4 +2,4 @@
 .traffic-history/
 reports/
 plugins/waypoint/evals/*/results/
-plugins/waypoint/evals/.selected/
+plugins/waypoint/evals/selected/

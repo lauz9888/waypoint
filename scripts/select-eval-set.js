@@ -13,9 +13,9 @@
  *   set "held-out": only with suite evals/held-out, and evals/held-out only with this set, so a
  *     held-out case is never part of an ordinary run.
  *
- * The copy goes to plugins/waypoint/evals/.selected/<suite name>/ (gitignored, and not a suite
+ * The copy goes to plugins/waypoint/evals/selected/<suite name>/ (gitignored, and not a suite
  * build-eval-fixtures.js scans), replacing any earlier copy; each case keeps everything but its
- * results/. Also writes .selected/selection.json ({ suite, set, glob, evalDir, cases: [{ name,
+ * results/. Also writes selected/selection.json ({ suite, set, glob, evalDir, cases: [{ name,
  * from, set, version }] }) for scripts/summarize-eval-results.js. With $GITHUB_OUTPUT set, appends
  * `eval_dir=<dir under plugins/waypoint/>` and `count=<n>`.
  *
@@ -29,7 +29,9 @@ const { EVALS_DIR } = require('./build-eval-fixtures');
 const { HELD_OUT_SUITE, readSets, setOf, caseKey } = require('./lib/eval-sets');
 
 const PLUGIN_ROOT = path.dirname(EVALS_DIR);
-const SELECTED_DIR = path.join(EVALS_DIR, '.selected');
+const SELECTED_DIR = path.join(EVALS_DIR, 'selected');
+// Directories under evals/ that hold no cases of their own (selected/ is this script's output).
+const NOT_A_SUITE = new Set(['fixtures', 'baselines', 'results', 'selected']);
 const SELECTABLE = ['tuned', 'development', 'regression', 'held-out'];
 
 /** A shell-style glob (*, ?, [...]) over a whole case name, as `case "$n" in $glob)` matches. */
@@ -61,7 +63,7 @@ function select(suite, set = 'tuned', glob = '*') {
   if (!SELECTABLE.includes(set)) return { error: `set must be one of ${SELECTABLE.join(', ')}, not "${set}"` };
   const suiteName = suite.replace(/^evals\//, '').replace(/\/$/, '');
   const suiteDir = path.join(EVALS_DIR, suiteName);
-  if (!suite.startsWith('evals/') || !fs.existsSync(suiteDir) || suiteName.startsWith('.')) {
+  if (!suite.startsWith('evals/') || !fs.existsSync(suiteDir) || suiteName.startsWith('.') || NOT_A_SUITE.has(suiteName)) {
     return { error: `no suite at plugins/waypoint/${suite}` };
   }
   if ((set === 'held-out') !== (suiteName === HELD_OUT_SUITE)) {
@@ -87,7 +89,7 @@ function select(suite, set = 'tuned', glob = '*') {
     const sets2 = all.map((n) => `${n} (${setOf(path.join(suiteDir, n), sets)})`);
     return { error: `no case in evals/${suiteName} is in set "${set}" and matches "${glob}". Cases: ${sets2.join(', ') || 'none'}` };
   }
-  return { suite: `evals/${suiteName}`, set, glob, evalDir: `evals/.selected/${suiteName}`, cases };
+  return { suite: `evals/${suiteName}`, set, glob, evalDir: `evals/selected/${suiteName}`, cases };
 }
 
 function main() {

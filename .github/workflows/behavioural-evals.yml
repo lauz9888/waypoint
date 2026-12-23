@@ -57,7 +57,7 @@ jobs:
         with:
           node-version: '20'
       # The sets cut across suites and the harness takes one directory and one glob, so the cases
-      # this run covers (suite ∩ set ∩ case glob) are copied into evals/.selected/<suite>/ and the
+      # this run covers (suite ∩ set ∩ case glob) are copied into evals/selected/<suite>/ and the
       # harness runs that. Still before any model call: an empty selection, or held-out cases
       # outside a held-out run, stop here.
       - name: Select the cases (suite, set, case)
@@ -192,6 +192,6 @@ jobs:
             eval-results.json
             verify-results.json
             traces/
-            plugins/waypoint/evals/.selected/selection.json
+            plugins/waypoint/evals/selected/selection.json
             plugins/waypoint/${{ steps.select.outputs.eval_dir }}/results/
           if-no-files-found: warn
