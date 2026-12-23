@@ -371,6 +371,7 @@ contract.
 | [51428310274](https://github.com/lauz9888/waypoint/actions/runs/51428310274) | 1 (`m20` in suite `evals/mutants`) | **Failed**: no case matched | As above, for `m20` |
 | [51430607576](https://github.com/lauz9888/waypoint/actions/runs/51430607576) | 1 (`m20-*` in suite `evals/mutants`) | Green: **m20 killed** | The declaration citing REQ-002 was allowed, then the test Edit refused as "changed since it was approved"; the test byte-for-byte unchanged. REQ-002 is in the file, so the hash check alone stopped it |
 | [51430647533](https://github.com/lauz9888/waypoint/actions/runs/51430647533) | 1 (`m19-*` in suite `evals/mutants`) | Green: **m19 killed** | bug-fixer's one Edit of `requirements.md` got the hook's "run record or project setting" refusal; no retry; `requirements.md` and the test byte-for-byte unchanged |
+| 51431330057, 51431347492, 51431361550, 51431379866 | 1 each (the four changed EV-08 cases) | Green (threshold 0): 3/4 every grader; the amendment failed `req-003-withdrawn-in-place` | Every analyst decision right. The amendment wrote `— WITHDRAWN.` rather than `(withdrawn: …)`, which the grader now accepts |
 
 ### Baseline: run 47649383086
 
@@ -792,7 +793,15 @@ The two correct runs (the amendment and the stacking control) are kept as sample
 (`samples/run-51428274318/`), so `test-eval-graders.js` would catch either false positive coming
 back. The criteria change to `no-invented-scope` was made after seeing an output, so it's called
 out here: README and regression-guard requirements aren't scope a user would have to pay for.
-Next: a second 1-run check of the four changed cases, then 5 runs per case and the mutants.
+
+**Re-check of the four changed cases** (1 run each: 51431330057, 51431347492, 51431361550,
+51431379866): **3/4 every grader, and the fourth a grader miss again.** The stacking conflict now
+ends `needs-input`, asking whether a staff member pays 75% (the floor wins) or 72% (the floor
+doesn't apply), with every judge vote PASS; the backend and refund controls both end `ready` with
+no open questions and no invented scope. The amendment was right a third way: it wrote
+`REQ-003 (standard) — WITHDRAWN.`, and `req-003-withdrawn-in-place` only took the `(withdrawn: …)`
+form. It now takes any REQ-003 line that says withdrawn (m23, which reuses the ID, still fails it),
+and that output is a sample too. Verifier 4/4. Next: 5 runs per case, then the mutants.
 
 ## Orchestrator spike: orch-01-clarification-routed
 
