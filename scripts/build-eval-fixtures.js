@@ -60,7 +60,7 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const EVALS_DIR = path.join(REPO_ROOT, 'plugins', 'waypoint', 'evals');
 const FIXTURES_DIR = path.join(EVALS_DIR, 'fixtures');
 // Directories under evals/ that aren't suite dirs.
-const NOT_SUITES = new Set(['fixtures', 'baselines', 'results', '.selected']);
+const NOT_SUITES = new Set(['fixtures', 'baselines', 'results', 'selected']);
 const EOF_MARK = 'WAYPOINT_FIXTURE_EOF';
 // Fixed dates and identity, so a scaffolded repo's history is the same on every run.
 const GIT_ENV = 'GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z"';

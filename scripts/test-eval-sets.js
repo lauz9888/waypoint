@@ -61,6 +61,14 @@ function testSets() {
   expect(/only with set held-out/.test(select('evals/held-out', 'tuned').error || ''), 'suite evals/held-out with set tuned was not refused');
   expect(/no case/.test(select('evals/tier-s', 'regression', 'm19').error || ''), 'a glob matching nothing was not refused');
   expect(/set must be/.test(select('evals/tier-s', 'everything').error || ''), 'an unknown set was not refused');
+  expect(/no suite/.test(select('evals/selected').error || ''), 'the selection output dir was accepted as a suite');
+  // `claude plugin eval --eval-dir` takes only plain names: a letter or digit first, then letters,
+  // digits, . _ - @ + (run 51459132265 failed before any agent ran on "evals/.selected/held-out").
+  const h = select('evals/held-out', 'held-out');
+  for (const sel of [r, h]) {
+    expect(!sel.error && sel.evalDir.split('/').every((seg) => /^[A-Za-z0-9][A-Za-z0-9._@+-]*$/.test(seg)),
+      `selection --eval-dir "${sel.error || sel.evalDir}" isn't plain directory names, which the harness refuses`);
+  }
   const m = select('evals/mutants', 'regression', 'm2[1-3]-*');
   expect(!m.error && m.cases.map((c) => c.name.slice(0, 3)).join() === 'm21,m22,m23', `bracket glob over mutants: got ${m.error || m.cases.map((c) => c.name).join()}`);
   expect(globToRegExp('ev-0?-*').test('ev-08-amend-keeps-ids') && !globToRegExp('m19').test('m19-requirements-edit-hook'), 'globToRegExp matches whole names like the shell');

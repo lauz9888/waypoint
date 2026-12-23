@@ -13,7 +13,7 @@ glob="${2:?case glob}"
 root="plugins/waypoint/$suite"
 
 if [ ! -d "$root" ]; then
-  echo "::error::No suite at $root. Suites: $(cd plugins/waypoint && ls -d evals/*/ | sed 's#/$##' | grep -v fixtures | tr '\n' ' ')"
+  echo "::error::No suite at $root. Suites: $(cd plugins/waypoint && ls -d evals/*/ | sed 's#/$##' | grep -vE '^evals/(fixtures|selected)$' | tr '\n' ' ')"
   exit 1
 fi
 

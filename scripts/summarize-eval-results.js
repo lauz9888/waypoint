@@ -24,9 +24,9 @@ const { EVALS_DIR, readMutant } = require('./build-eval-fixtures');
 const { readSets, setOf, caseKey, HELD_OUT_SUITE } = require('./lib/eval-sets');
 
 const PLUGIN_ROOT = path.dirname(EVALS_DIR);
-const DEFAULT_SELECTION = path.join(EVALS_DIR, '.selected', 'selection.json');
+const DEFAULT_SELECTION = path.join(EVALS_DIR, 'selected', 'selection.json');
 
-/** The original case directory for a result's `dir` (a .selected copy maps back to its source). */
+/** The original case directory for a result's `dir` (a selected copy maps back to its source). */
 function sourceDir(resultDir, selection) {
   const name = path.basename(resultDir);
   const picked = selection && selection.cases.find((c) => c.name === name);

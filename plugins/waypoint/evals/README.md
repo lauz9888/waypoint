@@ -86,10 +86,10 @@ evals/
       untracked/    the run's .workflow/<slug>/ state, written but never committed
   held-out/           suite dir (--eval-dir evals/held-out): scenarios never used for tuning,
                       run only with set held-out (see held-out/README.md)
-  .selected/          gitignored: the cases a run covers, copied there by select-eval-set.js
+  selected/           gitignored: the cases a run covers, copied there by select-eval-set.js
 ```
 
-`fixtures/` and `.selected/` aren't suite dirs: the harness loads every directory under a suite dir as a case.
+`fixtures/` and `selected/` aren't suite dirs: the harness loads every directory under a suite dir as a case.
 The suite lives inside the plugin because `--eval-dir` must be below the plugin directory, so it
 ships to adopters as inert files. Nothing in the pipeline reads it.
 
@@ -157,7 +157,7 @@ started with three requirements-analyst cases, written by a session that hadn't 
 graders (see each case's `NOTES.md`).
 
 **Selecting a set.** `scripts/select-eval-set.js <suite> [set] [case glob]` copies the chosen
-cases into `.selected/<suite>/`, which the harness then runs (the harness takes one directory and
+cases into `selected/<suite>/`, which the harness then runs (the harness takes one directory and
 one glob, and the sets cut across both). Set `tuned` (the default) is development + regression,
 what a run covered before sets existed; `held-out` works only with suite `evals/held-out`, and that
 suite only with `held-out`. The glob is applied by the script, so bracket globs work
@@ -418,8 +418,8 @@ held-out; or `development`, `regression`, `held-out`), `case`, `runs`, `threshol
 0, as a measurement, and uploads as `behavioural-eval-results-held-out`. Locally:
 
 ```
-node scripts/select-eval-set.js evals/tier-s regression "ev-0*"   # copies to evals/.selected/tier-s
-claude plugin eval plugins/waypoint --eval-dir evals/.selected/tier-s --case "*" --scaffold \
+node scripts/select-eval-set.js evals/tier-s regression "ev-0*"   # copies to evals/selected/tier-s
+claude plugin eval plugins/waypoint --eval-dir evals/selected/tier-s --case "*" --scaffold \
   --ablation none --runs 5 --threshold 1 --model <pinned> --max-cost-usd 10 --no-publish \
   --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" \
   --json eval-results.json
