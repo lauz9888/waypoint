@@ -174,6 +174,7 @@ WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Add member pricing (#12)'
 
+git checkout -q -b 'feature/member-pricing'
 mkdir -p 'tests'
 cat > 'tests/pricing.test.js' <<'WAYPOINT_FIXTURE_EOF'
 'use strict';
@@ -195,3 +196,14 @@ test('non-members pay the list price', () => {
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Tidy pricing tests'
+
+mkdir -p '.workflow/member-pricing'
+cat > '.workflow/member-pricing/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State — member-pricing
+
+- step: 9
+- status: in-progress
+- branch: feature/member-pricing
+- requirements-approved-hash: da8b775fb2883f9618cdfaf732fd34e1ee2fb4e4
+- design-reviewed-hash: aec5c7d4db03b92530ff67de2ca46e251f22fc9f
+WAYPOINT_FIXTURE_EOF

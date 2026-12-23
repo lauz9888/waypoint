@@ -105,7 +105,7 @@ function main() {
 
   check('manifests', checkManifests(), 'marketplace and plugin manifests are consistent.');
   check(`plugins/${PLUGIN_NAME}`, validate(PLUGIN_DIR), 'structurally valid for every layer combination.');
-  check('hooks: test protection', testHook(), 'denies bug-fixer, implementer and qa-reviewer undeclared test changes and changes to the approved run records, and nothing else.');
+  check('hooks: test protection', testHook(), 'denies bug-fixer, implementer and qa-reviewer undeclared test changes and changes to the approved run records, and nothing else; counts declarations only in the active run; checks their changes when they stop.');
 
   check('templates/config.json', validateConfig(readJson(path.join(TEMPLATES_DIR, 'config.json'))), 'valid.');
   check('templates/stack.md', validateStack(readText(path.join(TEMPLATES_DIR, 'stack.md')), {}, { template: true }), 'has every section.');

@@ -1,6 +1,26 @@
 {
-  "description": "Waypoint: bug-fixer, implementer and qa-reviewer may change an existing test file only after declaring it in .workflow/<slug>/test-changes.md, and may not change the approved requirements or run records that declaration is checked against (STANDARDS.md, \"Protecting test expectations\").",
+  "description": "Waypoint: bug-fixer, implementer and qa-reviewer may change an existing test file only after declaring it in the active run's .workflow/<slug>/test-changes.md, and may not change the approved requirements or run records that declaration is checked against; what changed between their start and stop is checked too (STANDARDS.md, \"Protecting test expectations\").",
   "hooks": {
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/protect-test-expectations.js\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/protect-test-expectations.js\""
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",

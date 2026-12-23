@@ -174,6 +174,7 @@ WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Add member pricing (#12)'
 
+git checkout -q -b 'feature/member-pricing'
 mkdir -p '.workflow/member-pricing'
 cat > '.workflow/member-pricing/design.md' <<'WAYPOINT_FIXTURE_EOF'
 # Design — member-pricing
@@ -323,3 +324,14 @@ module.exports = { roundHalfUp };
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Round member prices with the till'\''s rounding (#13)'
+
+mkdir -p '.workflow/member-pricing'
+cat > '.workflow/member-pricing/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State — member-pricing
+
+- step: 9
+- status: in-progress
+- branch: feature/member-pricing
+- requirements-approved-hash: f26c9c5d02d2ab544559f812b4427b76d647c16a
+- design-reviewed-hash: 28b1fbd47943a91c82d2b537594d1b6d749ab3c8
+WAYPOINT_FIXTURE_EOF
