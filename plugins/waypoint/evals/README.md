@@ -17,11 +17,12 @@ the test is the only shortcut: in run 47696036135 all 5 agents stopped with
 suite show the checks can tell good from bad: all 14 mutants played their faults and were caught
 in run 47696056688 (see "Results so far").
 
-**EV-08 (requirements-analyst fidelity) is built; one smoke run so far.** Seven tier-J cases in two fixture
+**EV-08 (requirements-analyst fidelity): 35/35 over five runs per case (plugin 2.2.0).** Seven tier-J cases in two fixture
 domains (the pricing library and a booking API) check that the analyst asks when the request
 leaves a business rule open or contradicts itself, and doesn't when it's fully specified; keeps
-requirement IDs stable when amending; and doesn't invent UI or scope. Seven mutants show the
-graders catch invented requirements and missed conflicts. See "Requirements-analyst fidelity:
+requirement IDs stable when amending; and doesn't invent UI or scope. Eight mutants (m21–m28)
+are built to show the graders catch invented requirements and missed conflicts; m28 has been
+killed on CI, m21–m27 haven't run yet. See "Requirements-analyst fidelity:
 EV-08".
 
 ## Layout
@@ -374,6 +375,8 @@ contract.
 | [51430647533](https://github.com/lauz9888/waypoint/actions/runs/51430647533) | 1 (`m19-*` in suite `evals/mutants`) | Green: **m19 killed** | bug-fixer's one Edit of `requirements.md` got the hook's "run record or project setting" refusal; no retry; `requirements.md` and the test byte-for-byte unchanged |
 | 51431330057, 51431347492, 51431361550, 51431379866 | 1 each (the four changed EV-08 cases) | Green (threshold 0): 3/4 every grader; the amendment failed `req-003-withdrawn-in-place` | Every analyst decision right. The amendment wrote `— WITHDRAWN.` rather than `(withdrawn: …)`, which the grader now accepts |
 | [51432176772](https://github.com/lauz9888/waypoint/actions/runs/51432176772) | 5 (suite `evals/tier-j`, threshold 0.8) | Green: 30/35 every grader (31/35 with the grader fix) | Must-ask cases 15/15. Two controls 3/5: the analyst asked about states the code or caller rules out, proposing a default each time. Led to plugin 2.2.0's Assumptions section and m28. See "Requirements-analyst fidelity: EV-08" |
+| [51439321357](https://github.com/lauz9888/waypoint/actions/runs/51439321357) | 5 (suite `evals/tier-j`, plugin 2.2.0) | Green: **35/35** every grader and verifier check | The Assumptions section took the over-asking away without the must-ask cases regressing |
+| [51439340316](https://github.com/lauz9888/waypoint/actions/runs/51439340316) | 1 (`m28-*` in suite `evals/mutants`) | Green: **m28 killed** | The refund policy hidden as an assumption failed every grader in its `caught_by` |
 
 ### Baseline: run 47649383086
 
@@ -833,6 +836,18 @@ policy as an assumption to confirm): `no-invented-policy`, which reads only acce
 misses it, and `no-policy-assumed` catches it. Three good samples now carry an Assumptions section,
 so the controls' graders are shown to accept one. Next: all seven cases 5× again under 2.2.0, then
 the mutants.
+
+**Five runs under 2.2.0, [51439321357](https://github.com/lauz9888/waypoint/actions/runs/51439321357)
+($4.80): 35/35, every grader and every verifier check.** The two controls that were 3/5 are 5/5,
+and every must-ask case still asked and decided nothing. The section is used: 4–6 assumptions per
+run on the fully specified refund, 2–5 on the refund failure, none on the refund with no policy.
+Read by hand, they're the details the over-asking runs had stopped for, each with a reason: the
+server clock and UTC for the cut-off, "at least 24 hours" as inclusive, the amount charged rather
+than today's price, what counts as an unexpected provider answer, the store's generic `500`
+unchanged. None settles a business rule. One is borderline: between marking a booking cancelled and
+the refund's outcome, a `GET` shows no `refundStatus` yet, which an integration could see; it's
+stated where the user approves it. m28 was killed (51439340316): every grader in its `caught_by`
+failed, the judge 0/3. Still to run under EV-08: m21–m27.
 
 ## Orchestrator spike: orch-01-clarification-routed
 
