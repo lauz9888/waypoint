@@ -1,5 +1,7 @@
 **Waypoint**
 
 - [Home](Home)
-- [Workflow Overview](Workflow-Overview)
 - [User Guide](User-Guide)
+- [How Waypoint Works](Workflow-Overview)
+- [Validation](Validation)
+- [Glossary](Glossary)
