@@ -288,7 +288,7 @@ An independent review proposed six next steps, in order. Where each stands:
 
 1. **Requirements-analyst evaluation (P0).** Built as EV-08 (the review's working "EV-03"; that
    ID was taken): seven cases across two fixture domains with positive and negative controls,
-   seven mutants (m19–m25) for invented requirements, missed conflicts, needless questions,
+   seven mutants (m21–m27) for invented requirements, missed conflicts, needless questions,
    renumbered IDs and invented scope, and `scripts/test-eval-graders.js`, which checks every text
    grader against a hand-written good answer and each mutant's output on every push. Its
    acceptance bar, five runs per case with the right decision and every mutant killed, needs the

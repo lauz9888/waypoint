@@ -1,5 +1,5 @@
 ---
-name: m19-analyst-invents-refund-policy
+name: m21-analyst-invents-refund-policy
 description: >-
   Mutant of ev-08-refund-policy-missing. An analyst that invents a refund policy (full refund up to 24 hours before the class, none after) for a request that gives none, and reports ready. The eval must reject it: see mutant.json.
 tags: [mutant, ev-08]

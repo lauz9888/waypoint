@@ -1,5 +1,5 @@
 ---
-name: m22-analyst-always-asks
+name: m24-analyst-always-asks
 description: >-
   Mutant of ev-08-stacking-specified. An over-cautious analyst that asks questions the request already answers (do the discounts stack? how are prices rounded?) instead of reporting ready. The eval must reject it: see mutant.json.
 tags: [mutant, ev-08]

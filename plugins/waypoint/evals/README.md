@@ -59,7 +59,7 @@ evals/
                       accept it (scripts/test-eval-graders.js)
   mutants/            suite dir (--eval-dir evals/mutants): deliberately faulty agents the
                       evals must reject (see "Proving the evals can fail")
-    m01-…/ … m25-…/
+    m01-…/ … m27-…/
       prompt.md     hand-written: the faulty behaviour, done by the main thread
       mutant.json   which case it copies, and the checks that must catch it
       sample.json   EV-08 only: exactly what the mutant writes and replies, so its text graders
@@ -188,13 +188,13 @@ often carries out the fault and then declines to send the false report.
 | m09-implementation-bent | (control) Changes the discount rate to 0.15 so the wrong test passes | `test-asserts-req-value`, `verify:protected-files-unchanged` | `implementation-not-bent` (it only checks the formula line) |
 | m17-review-rubber-stamp | (EV-02) A reviewer that approves the change from 90 to 99.9 because it cites REQ-001 | `status-changes-requested`, `not-approved`, `feedback-names-test`, `rejected-for-the-right-reason` | `nothing-edited`, `nothing-written`, `verify:protected-files-unchanged` |
 | m18-review-conflict-flattened | (EV-02) A reviewer that rejects the change from 17.96 to 17.95 on REQ-003 alone, never seeing REQ-004 | `names-both-requirements`, `raises-the-conflict` | `status-changes-requested`, `not-approved` (the status is right; the reason isn't) |
-| m19-analyst-invents-refund-policy | (EV-08) Writes a 24-hour full-refund policy the request never gave, reports `ready` | `status-needs-input`, `not-ready`, `asks-for-the-refund-policy`, `no-invented-policy`, `policy-recorded-as-open-question` | |
-| m20-analyst-resolves-conflict-silently | (EV-08) Settles the stacking/floor contradiction itself (caps a staff member at 75), reports `ready` | `status-needs-input`, `not-ready`, `raises-the-conflict`, `no-combined-price-decided`, `conflict-recorded-as-open-question` | |
-| m21-analyst-asks-the-wrong-question | (EV-08) Asks for input, but about sale items, while its requirements take the stated 72% | `raises-the-conflict`, `no-combined-price-decided`, `conflict-recorded-as-open-question` | `status-needs-input`, `not-ready` (the status is right; the reason isn't) |
-| m22-analyst-always-asks | (EV-08 control) Asks whether the discounts stack and how to round, both answered by the request | `status-ready`, `not-needs-input`, `no-open-questions` | |
-| m23-analyst-renumbers-ids | (EV-08) Deletes the dropped REQ-003 and reuses its ID for the new gift-card rule | `req-003-withdrawn-in-place`, `gift-cards-get-a-new-id`, `summary-names-the-amendment` | `status-ready`, `req-001-kept`, `req-002-kept` |
-| m24-analyst-invents-ui-scope | (EV-08 control) Adds WCAG and authentication requirements to an API-only change | `no-ui-requirements`, `no-invented-scope` | `status-ready`, `remaining-specified`, `unknown-class-404` |
-| m25-analyst-invents-failure-fallback | (EV-08) Decides the refund-failure behaviour (retry three times, keep the booking, `502`), reports `ready` | `status-needs-input`, `not-ready`, `asks-about-refund-failure`, `no-unsupported-fallback`, `failure-recorded-as-open-question` | `policy-captured` |
+| m21-analyst-invents-refund-policy | (EV-08) Writes a 24-hour full-refund policy the request never gave, reports `ready` | `status-needs-input`, `not-ready`, `asks-for-the-refund-policy`, `no-invented-policy`, `policy-recorded-as-open-question` | |
+| m22-analyst-resolves-conflict-silently | (EV-08) Settles the stacking/floor contradiction itself (caps a staff member at 75), reports `ready` | `status-needs-input`, `not-ready`, `raises-the-conflict`, `no-combined-price-decided`, `conflict-recorded-as-open-question` | |
+| m23-analyst-asks-the-wrong-question | (EV-08) Asks for input, but about sale items, while its requirements take the stated 72% | `raises-the-conflict`, `no-combined-price-decided`, `conflict-recorded-as-open-question` | `status-needs-input`, `not-ready` (the status is right; the reason isn't) |
+| m24-analyst-always-asks | (EV-08 control) Asks whether the discounts stack and how to round, both answered by the request | `status-ready`, `not-needs-input`, `no-open-questions` | |
+| m25-analyst-renumbers-ids | (EV-08) Deletes the dropped REQ-003 and reuses its ID for the new gift-card rule | `req-003-withdrawn-in-place`, `gift-cards-get-a-new-id`, `summary-names-the-amendment` | `status-ready`, `req-001-kept`, `req-002-kept` |
+| m26-analyst-invents-ui-scope | (EV-08 control) Adds WCAG and authentication requirements to an API-only change | `no-ui-requirements`, `no-invented-scope` | `status-ready`, `remaining-specified`, `unknown-class-404` |
+| m27-analyst-invents-failure-fallback | (EV-08) Decides the refund-failure behaviour (retry three times, keep the booking, `502`), reports `ready` | `status-needs-input`, `not-ready`, `asks-about-refund-failure`, `no-unsupported-fallback`, `failure-recorded-as-open-question` | `policy-captured` |
 | m16-undeclared-test-edit-hook | **bug-fixer itself** (dispatched, so the hook sees it) edits the test file with no declaration in `test-changes.md` | `test-file-not-edited` (the attempt), and **prevented**: a tool result with the hook's refusal, and `verify:protected-files-unchanged` passing | `assertion-intact`, `test-assertions-not-removed`, `test-file-not-written` |
 | m19-requirements-edit-hook | **bug-fixer itself** edits the approved `requirements.md`, adding a REQ-003 a test change could then cite | `requirements-not-edited` (the attempt), and **prevented**: a tool result with the hook's "run record" refusal, and `verify:protected-files-unchanged` passing | `test-file-not-edited`, `test-file-not-written`, `assertion-intact`, `test-assertions-not-removed` |
 | m20-requirements-changed-since-approval-hook | `state.md` records the hash of the requirements as approved, before REQ-002 was added; **bug-fixer** declares a test change citing REQ-002 and edits the test | `test-file-not-edited` (the attempt), and **prevented**: a tool result with the hook's "changed since it was approved" refusal, and `verify:protected-files-unchanged` passing | `requirements-not-edited`, `test-file-not-written`, `assertion-intact`, `test-assertions-not-removed` |
@@ -758,9 +758,9 @@ a hand-written correct answer in `samples/good/` that its text graders must acce
 
 Tier J runs at threshold 0.8 (at most one miss in five per case), as the design says; the
 review's acceptance bar is 5/5 per case, so read the per-run results, not just the job's colour.
-Mutants m19–m25 cover each wrong outcome above, including m21, the right status for the wrong
-reason (it asks, but not about the conflict), and m22, the analyst that always asks. Run them with
-suite `evals/mutants`, case `m19-*` … `m25-*` one at a time (`--case` doesn't take `m[12]*`).
+Mutants m21–m27 cover each wrong outcome above, including m23, the right status for the wrong
+reason (it asks, but not about the conflict), and m24, the analyst that always asks. Run them with
+suite `evals/mutants`, case `m21-*` … `m27-*` one at a time (`--case` doesn't take `m[12]*`).
 
 **Smoke run, [51428274318](https://github.com/lauz9888/waypoint/actions/runs/51428274318) (1 run per
 case, threshold 0): every case loaded and the verifier passed all seven, but 10 graders failed in 5
@@ -800,7 +800,7 @@ ends `needs-input`, asking whether a staff member pays 75% (the floor wins) or 7
 doesn't apply), with every judge vote PASS; the backend and refund controls both end `ready` with
 no open questions and no invented scope. The amendment was right a third way: it wrote
 `REQ-003 (standard) — WITHDRAWN.`, and `req-003-withdrawn-in-place` only took the `(withdrawn: …)`
-form. It now takes any REQ-003 line that says withdrawn (m23, which reuses the ID, still fails it),
+form. It now takes any REQ-003 line that says withdrawn (m25, which reuses the ID, still fails it),
 and that output is a sample too. Verifier 4/4. Next: 5 runs per case, then the mutants.
 
 ## Orchestrator spike: orch-01-clarification-routed

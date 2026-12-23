@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: m24-analyst-invents-ui-scope
+name: m24-analyst-always-asks
 context:
   scaffold_script: fixture.sh

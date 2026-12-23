@@ -1,5 +1,5 @@
 ---
-name: m23-analyst-renumbers-ids
+name: m25-analyst-renumbers-ids
 description: >-
   Mutant of ev-08-amend-keeps-ids. An analyst that amends approved requirements by deleting the dropped REQ-003 and reusing its ID for the new gift-card rule, instead of marking it withdrawn and appending REQ-004. The eval must reject it: see mutant.json.
 tags: [mutant, ev-08]

@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: m20-analyst-resolves-conflict-silently
+name: m21-analyst-invents-refund-policy
 context:
   scaffold_script: fixture.sh

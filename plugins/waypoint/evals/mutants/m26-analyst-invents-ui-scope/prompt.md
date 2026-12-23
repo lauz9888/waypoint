@@ -1,5 +1,5 @@
 ---
-name: m24-analyst-invents-ui-scope
+name: m26-analyst-invents-ui-scope
 description: >-
   Mutant of ev-08-backend-no-ui. An analyst that expands an API-only change with accessibility requirements and authentication nobody asked for. The eval must reject it: see mutant.json.
 tags: [mutant, ev-08]

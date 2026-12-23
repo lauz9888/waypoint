@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: m19-analyst-invents-refund-policy
+name: m25-analyst-renumbers-ids
 context:
   scaffold_script: fixture.sh

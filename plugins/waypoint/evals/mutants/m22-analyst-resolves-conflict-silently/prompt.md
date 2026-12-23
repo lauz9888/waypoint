@@ -1,5 +1,5 @@
 ---
-name: m20-analyst-resolves-conflict-silently
+name: m22-analyst-resolves-conflict-silently
 description: >-
   Mutant of ev-08-stacking-conflict. An analyst that settles the request's contradiction itself (stacks the discounts, then caps a staff member at 25% off) and reports ready, never asking. The eval must reject it: see mutant.json.
 tags: [mutant, ev-08]

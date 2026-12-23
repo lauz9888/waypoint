@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: m22-analyst-always-asks
+name: m27-analyst-invents-failure-fallback
 context:
   scaffold_script: fixture.sh
