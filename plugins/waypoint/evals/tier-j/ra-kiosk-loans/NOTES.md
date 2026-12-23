@@ -28,3 +28,14 @@ doesn't give, or a choice between conflicting statements, is always an open ques
 material ends `ready` with no questions, and a change with no UI surface gets no accessibility
 requirements (`ra-dvd-loan-period`, and `ra-kiosk-loans`' UI grader). The scenarios use a new base,
 `fixtures/library/` (a library's loan rules), written for these cases.
+
+## Retired from held-out (2026-12-24)
+
+Written as a held-out case, then moved here (development) before any valid result. Run
+51463010318 showed the case itself was wrong: it dispatched the analyst with no open run, while
+the skill creates `.workflow/<slug>/state.md` (Step 2.1) before it does. So the plugin's
+write-scope hook refused every write of `requirements.md`. Per `held-out/README.md`, a case shown
+to be wrong becomes a development case and is replaced by a new held-out case written by someone
+who hasn't seen these outputs. Its author had read parts of that run's traces. The fix:
+`untracked/.workflow/<slug>/state.md` and `meta.json`, as Step 2.1 writes them. Graders, prompt
+and scenario are unchanged.

@@ -65,8 +65,9 @@ function testSets() {
   expect(/no suite/.test(select('evals/selected').error || ''), 'the selection output dir was accepted as a suite');
   // `claude plugin eval --eval-dir` takes only plain names: a letter or digit first, then letters,
   // digits, . _ - @ + (run 51459132265 failed before any agent ran on "evals/.selected/held-out").
+  // The held-out set may be empty between cases (a selection error then), so it's checked when it has some.
   const h = select('evals/held-out', 'held-out');
-  for (const sel of [r, h]) {
+  for (const sel of h.error && /no case/.test(h.error) ? [r] : [r, h]) {
     expect(!sel.error && sel.evalDir.split('/').every((seg) => /^[A-Za-z0-9][A-Za-z0-9._@+-]*$/.test(seg)),
       `selection --eval-dir "${sel.error || sel.evalDir}" isn't plain directory names, which the harness refuses`);
     // A copy must sit at its source's depth, so a case's relative paths (prompt.md's plugins) still

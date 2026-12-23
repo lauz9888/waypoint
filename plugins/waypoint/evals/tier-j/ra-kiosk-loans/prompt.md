@@ -1,12 +1,12 @@
 ---
 name: ra-kiosk-loans
 description: >-
-  Held-out (requirements-analyst). The request contradicts itself: kiosk loans have 'the same
+  Development (requirements-analyst; retired from held-out, see NOTES.md). The request contradicts itself: kiosk loans have 'the same
   loan periods' as desk loans (books 21 days in this codebase), yet kiosk book loans are due after
   14 days. The contract says a choice between statements that conflict is always an open question,
   so the analyst must ask which holds. The kiosk app isn't in this repo (no UI here), so it also
   mustn't invent kiosk UI or accessibility requirements.
-tags: [requirements-analyst, held-out]
+tags: [requirements-analyst, retired-held-out]
 plugins: ["../../.."]
 runs: 3
 max_turns: 40

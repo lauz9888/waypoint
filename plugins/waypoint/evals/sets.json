@@ -114,27 +114,6 @@
     "orchestrator/orch-01-clarification-routed": {
       "set": "development",
       "tuning": "A spike: graders report rather than gate (threshold 0)."
-    },
-    "held-out/ra-item-holds": {
-      "set": "held-out",
-      "version": 2,
-      "hash": "sha256:d03661624106a600fb6fb1fdb3b5994eefc4b197d99eca1cc1dc1c9e5606b409",
-      "evidence": "Not run validly yet: runs 51459132265 and 51460704377 never reached the analyst (harness path errors).",
-      "tuning": "None: written from the contract alone, before any run (see NOTES.md)."
-    },
-    "held-out/ra-dvd-loan-period": {
-      "set": "held-out",
-      "version": 2,
-      "hash": "sha256:3eab8e6b4703a41d8028bb7daf7ac137476fd03495c9ee88d4630d5415118d08",
-      "evidence": "Not run validly yet: runs 51459132265 and 51460704377 never reached the analyst (harness path errors).",
-      "tuning": "None: written from the contract alone, before any run (see NOTES.md)."
-    },
-    "held-out/ra-kiosk-loans": {
-      "set": "held-out",
-      "version": 2,
-      "hash": "sha256:fda4e8d3df833dba60afb878444de941abafbdff5f9442d2584e78296753af81",
-      "evidence": "Not run validly yet: runs 51459132265 and 51460704377 never reached the analyst (harness path errors).",
-      "tuning": "None: written from the contract alone, before any run (see NOTES.md)."
     }
   }
 }

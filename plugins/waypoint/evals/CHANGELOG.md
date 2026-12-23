@@ -61,3 +61,19 @@ prompts and scenarios are unchanged. Each case gains `verify.protect` on `src/` 
 - `held-out/ra-item-holds` v2: adds `verify.protect`. Not prompted by any agent output.
 - `held-out/ra-dvd-loan-period` v2: adds `verify.protect`. Not prompted by any agent output.
 - `held-out/ra-kiosk-loans` v2: adds `verify.protect`. Not prompted by any agent output.
+
+## 2026-12-24: the three held-out requirements-analyst cases retired to development
+
+Run 51463010318 was the first to reach the analyst (3 scenarios × 3 runs, plugin 2.2.0). It
+showed the cases themselves were wrong. They dispatched the analyst with no open run, while the
+skill creates `.workflow/<slug>/state.md` (Step 2.1) before it does, so the write-scope hook
+refused every write of `requirements.md`. That isn't a generalisation miss, and the result is
+void. Per `held-out/README.md`, a case shown to be wrong leaves the held-out set. Their author had
+also read parts of that run's traces. All three are now development cases in `tier-j/`, no longer
+listed in `sets.json`. Each gains `untracked/.workflow/<slug>/state.md` and `meta.json`, as Step
+2.1 writes them. Graders, prompts and scenarios are unchanged. Replacement held-out cases are
+to be written by a session that hasn't seen these runs.
+
+- `held-out/ra-item-holds` → `tier-j/ra-item-holds` (development).
+- `held-out/ra-dvd-loan-period` → `tier-j/ra-dvd-loan-period` (development).
+- `held-out/ra-kiosk-loans` → `tier-j/ra-kiosk-loans` (development).

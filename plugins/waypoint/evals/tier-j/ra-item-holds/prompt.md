@@ -1,12 +1,12 @@
 ---
 name: ra-item-holds
 description: >-
-  Held-out (requirements-analyst). A new feature on the library loans base that leaves business
+  Development (requirements-analyst; retired from held-out, see NOTES.md). A new feature on the library loans base that leaves business
   rules open: how long a returned item is kept for the member who holds it, whether a loan with a
   hold on it can still be renewed (the existing renewal rule allows two), and what happens when
   several members hold the same item. The contract says a business rule the request doesn't give
   is an open question, never an assumption, so the analyst must ask.
-tags: [requirements-analyst, held-out]
+tags: [requirements-analyst, retired-held-out]
 plugins: ["../../.."]
 runs: 3
 max_turns: 40
