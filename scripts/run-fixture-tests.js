@@ -105,7 +105,7 @@ function main() {
 
   check('manifests', checkManifests(), 'marketplace and plugin manifests are consistent.');
   check(`plugins/${PLUGIN_NAME}`, validate(PLUGIN_DIR), 'structurally valid for every layer combination.');
-  check('hooks: test protection', testHook(), 'holds every Waypoint agent to its write scope; denies bug-fixer, implementer and qa-reviewer undeclared test changes and changes to the approved run records; counts declarations only in the active run and until the next commit; checks what each agent changed when it stops.');
+  check('hooks: test protection', testHook(), 'holds every Waypoint agent to its write scope; denies bug-fixer, implementer and qa-reviewer undeclared test changes and changes to the approved run records; counts declarations only in the active run and until the next commit; checks what each agent changed when it stops, committed or not, and records the outcome for the orchestrator, never a check that could not run as verified.');
 
   check('templates/config.json', validateConfig(readJson(path.join(TEMPLATES_DIR, 'config.json'))), 'valid.');
   check('templates/stack.md', validateStack(readText(path.join(TEMPLATES_DIR, 'stack.md')), {}, { template: true }), 'has every section.');

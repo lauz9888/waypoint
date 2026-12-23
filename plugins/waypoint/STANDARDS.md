@@ -718,11 +718,13 @@ looks file-changing and names a test file, a directory holding one, or a run rec
 change only through Edit or Write. Paths are resolved through symbolic links and test-file names
 match case-insensitively, so an alias of a test is still a test. Matching commands can't catch
 everything (a script the agent wrote and then ran, say), so the hook also checks at the agent's
-boundaries: when one of these agents starts, it records the content hash of every test file and
-run record (in `.workflow/.baselines/`, itself protected), and when the agent stops, any existing
-test file changed or deleted without a valid declaration, or any run record changed, keeps the
-agent running once to restore or declare it. The orchestrator's diff check (gate G3) still
-follows. A new test file needs no declaration. Test files are `.waypoint/config.json`'s optional `testFiles` globs,
+boundaries: when one of these agents starts, it records the commit checked out and the content
+hash of every test file and run record (in `.workflow/.baselines/`, itself protected), and when
+the agent stops, any existing test file changed or deleted without a valid declaration, or any
+run record changed, keeps the agent running once to restore or declare it. Changes the agent
+committed count too: every file that differs between the commit it started on and the one checked
+out at its stop is compared. What the check finds goes to the orchestrator (see "Agent integrity
+results" below), and its diff check (gate G3) still follows. A new test file needs no declaration. Test files are `.waypoint/config.json`'s optional `testFiles` globs,
 else the usual names (`*.test.*`, `*.spec.*`, `tests/`, `test/`, `e2e/`, `__tests__/`, `.feature`,
 `.stories.*`). Visual baselines and snapshot files aren't covered (they change through the test
 runner's update command), so for them the orchestrator's diff check and review are the only
@@ -752,8 +754,33 @@ another run's records, a finished run's, or a run directory of its own. A path g
 covers a test file. For the agents limited to named paths, the hook also refuses a file-changing
 Bash command that names any existing project path outside the scope. When such an agent stops,
 the hook compares every file git reports as changed or untracked, plus the run records and tests,
-against the agent's start, and a file changed outside the scope keeps the agent running once to
-restore it.
+against the agent's start, plus every file it committed, and a file changed outside the scope
+keeps the agent running once to restore it.
+
+**Agent integrity results.** Keeping an agent running once is a chance to put a problem right,
+not a guarantee it was: an agent can stop again with the problem still there, and the hook can't
+always check at all. So when a Waypoint agent stops, the hook appends what it found to
+`.workflow/.integrity.jsonl` (a protected record, never compared itself), one JSON object per
+line, and the orchestrator reads it after every agent. Being unable to check is never recorded as
+passing.
+
+| Field | Meaning |
+|---|---|
+| `version` | `1` |
+| `agentType`, `agentId` | The agent, as Claude Code names it (`waypoint:bug-fixer`) and that instance's id |
+| `runs` | The active run slugs when it stopped (usually one; more than one before Step 4 creates the branch) |
+| `result` | `verified`: compared, nothing out of scope. `violations`: it stopped with `problems` left. `unverified`: no comparison was possible; `reason` says why |
+| `problems` | What was left, one entry per file: what happened to it (created, changed, deleted, and whether committed) and why it's out of scope |
+| `corrected` | Problems it was kept running for and then resolved |
+| `reason` | Why the result is `unverified` (no baseline from its start, as for an agent resumed after it stopped; a project too big to snapshot; a starting commit git can't find; the check failing), else `null` |
+| `startedHead`, `stoppedHead` | The commits checked out at its start and stop |
+| `startedAt`, `stoppedAt` | ISO timestamps |
+
+The orchestrator treats `violations` as work not to be trusted: it restores the listed files from
+`startedHead` and hands the work back. It treats `unverified`, and an agent with no entry at all,
+by checking the agent's changes itself against its write scope. It records every entry that
+wasn't `verified` in `state.md`'s `integrity-findings`, and the post-change report lists them
+(the ship-feature skill, "Agent integrity results").
 
 <!-- WAYPOINT:OPTIONAL:STORYBOOK -->
 Adding or updating a visual baseline image is changing an expected value too. It's a
