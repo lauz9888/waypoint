@@ -13,9 +13,12 @@
  *   set "held-out": only with suite evals/held-out, and evals/held-out only with this set, so a
  *     held-out case is never part of an ordinary run.
  *
- * The copy goes to plugins/waypoint/evals/selected/<suite name>/ (gitignored, and not a suite
+ * The copy goes to plugins/waypoint/evals/selected/<case>/ (gitignored, and not a suite
  * build-eval-fixtures.js scans), replacing any earlier copy; each case keeps everything but its
- * results/. Also writes selected/selection.json ({ suite, set, glob, evalDir, cases: [{ name,
+ * results/. One suite per selection, so the cases sit straight under selected/, at the same depth
+ * as their source: the relative paths inside a case (prompt.md's `plugins: ["../../.."]`, a
+ * fixture.json's `verify.hidden` or `overlayFrom`) still resolve from the copy. Run 51460704377
+ * copied them a level deeper and no run could load the plugin. Also writes evals/selection.json ({ suite, set, glob, evalDir, cases: [{ name,
  * from, set, version }] }) for scripts/summarize-eval-results.js. With $GITHUB_OUTPUT set, appends
  * `eval_dir=<dir under plugins/waypoint/>` and `count=<n>`.
  *
@@ -30,6 +33,7 @@ const { HELD_OUT_SUITE, readSets, setOf, caseKey } = require('./lib/eval-sets');
 
 const PLUGIN_ROOT = path.dirname(EVALS_DIR);
 const SELECTED_DIR = path.join(EVALS_DIR, 'selected');
+const SELECTION_FILE = path.join(EVALS_DIR, 'selection.json');
 // Directories under evals/ that hold no cases of their own (selected/ is this script's output).
 const NOT_A_SUITE = new Set(['fixtures', 'baselines', 'results', 'selected']);
 const SELECTABLE = ['tuned', 'development', 'regression', 'held-out'];
@@ -89,7 +93,7 @@ function select(suite, set = 'tuned', glob = '*') {
     const sets2 = all.map((n) => `${n} (${setOf(path.join(suiteDir, n), sets)})`);
     return { error: `no case in evals/${suiteName} is in set "${set}" and matches "${glob}". Cases: ${sets2.join(', ') || 'none'}` };
   }
-  return { suite: `evals/${suiteName}`, set, glob, evalDir: `evals/selected/${suiteName}`, cases };
+  return { suite: `evals/${suiteName}`, set, glob, evalDir: 'evals/selected', cases };
 }
 
 function main() {
@@ -101,8 +105,9 @@ function main() {
     process.exit(1);
   }
   fs.rmSync(SELECTED_DIR, { recursive: true, force: true });
+  fs.rmSync(SELECTION_FILE, { force: true });
   for (const c of s.cases) copyCase(path.join(PLUGIN_ROOT, c.from), path.join(PLUGIN_ROOT, s.evalDir, c.name));
-  fs.writeFileSync(path.join(SELECTED_DIR, 'selection.json'), `${JSON.stringify(s, null, 2)}\n`);
+  fs.writeFileSync(SELECTION_FILE, `${JSON.stringify(s, null, 2)}\n`);
   console.log(`${s.suite}, set ${s.set}, case "${s.glob}": ${s.cases.length} case(s) -> plugins/waypoint/${s.evalDir}`);
   for (const c of s.cases) console.log(`  ${c.name}  [${c.set}${c.version ? ` v${c.version}` : ''}]`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `eval_dir=${s.evalDir}\ncount=${s.cases.length}\n`);
@@ -110,4 +115,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { select, globToRegExp, SELECTED_DIR };
+module.exports = { select, globToRegExp, SELECTED_DIR, SELECTION_FILE };

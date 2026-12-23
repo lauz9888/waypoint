@@ -1,1 +1,2 @@
-{ "base": "library", "baseCommit": "Release 2.3.0 (#41)" }
+{ "base": "library", "baseCommit": "Release 2.3.0 (#41)",
+  "verify": { "protect": ["src/loans.js", "src/store.js", "tests/loans.test.js"] } }

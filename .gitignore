@@ -3,3 +3,4 @@
 reports/
 plugins/waypoint/evals/*/results/
 plugins/waypoint/evals/selected/
+plugins/waypoint/evals/selection.json

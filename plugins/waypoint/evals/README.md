@@ -157,7 +157,7 @@ started with three requirements-analyst cases, written by a session that hadn't 
 graders (see each case's `NOTES.md`).
 
 **Selecting a set.** `scripts/select-eval-set.js <suite> [set] [case glob]` copies the chosen
-cases into `selected/<suite>/`, which the harness then runs (the harness takes one directory and
+cases into `selected/<case>/` (one suite at a time, so each copy sits at the same depth as its source and its relative paths still resolve), which the harness then runs (the harness takes one directory and
 one glob, and the sets cut across both). Set `tuned` (the default) is development + regression,
 what a run covered before sets existed; `held-out` works only with suite `evals/held-out`, and that
 suite only with `held-out`. The glob is applied by the script, so bracket globs work
@@ -418,8 +418,8 @@ held-out; or `development`, `regression`, `held-out`), `case`, `runs`, `threshol
 0, as a measurement, and uploads as `behavioural-eval-results-held-out`. Locally:
 
 ```
-node scripts/select-eval-set.js evals/tier-s regression "ev-0*"   # copies to evals/selected/tier-s
-claude plugin eval plugins/waypoint --eval-dir evals/selected/tier-s --case "*" --scaffold \
+node scripts/select-eval-set.js evals/tier-s regression "ev-0*"   # copies to evals/selected/
+claude plugin eval plugins/waypoint --eval-dir evals/selected --case "*" --scaffold \
   --ablation none --runs 5 --threshold 1 --model <pinned> --max-cost-usd 10 --no-publish \
   --allow-tools Agent Read Grep Glob Edit Write "Bash(npm *)" "Bash(node *)" "Bash(git *)" "Bash(cd *)" \
   --json eval-results.json

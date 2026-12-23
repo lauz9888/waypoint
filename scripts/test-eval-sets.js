@@ -14,6 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { EVALS_DIR } = require('./build-eval-fixtures');
+const PLUGIN_ROOT_DIR = path.dirname(EVALS_DIR);
 const { checkSets, contentHash, readSets } = require('./lib/eval-sets');
 const { select, globToRegExp } = require('./select-eval-set');
 const { summarize } = require('./summarize-eval-results');
@@ -68,6 +69,16 @@ function testSets() {
   for (const sel of [r, h]) {
     expect(!sel.error && sel.evalDir.split('/').every((seg) => /^[A-Za-z0-9][A-Za-z0-9._@+-]*$/.test(seg)),
       `selection --eval-dir "${sel.error || sel.evalDir}" isn't plain directory names, which the harness refuses`);
+    // A copy must sit at its source's depth, so a case's relative paths (prompt.md's plugins) still
+    // reach the plugin (run 51460704377 copied a level deeper: no run could load it).
+    for (const c of sel.error ? [] : sel.cases) {
+      const fm = /^plugins:\s*\[(.*)\]\s*$/m.exec(fs.readFileSync(path.join(PLUGIN_ROOT_DIR, c.from, 'prompt.md'), 'utf8'));
+      for (const p of fm ? JSON.parse(`[${fm[1]}]`) : []) {
+        const fromCopy = path.resolve(PLUGIN_ROOT_DIR, sel.evalDir, c.name, p);
+        expect(fromCopy === path.resolve(PLUGIN_ROOT_DIR, c.from, p) && fromCopy === PLUGIN_ROOT_DIR,
+          `${c.from}: plugins "${p}" resolves to ${path.relative(PLUGIN_ROOT_DIR, fromCopy) || '.'} from its copy in ${sel.evalDir}, not the plugin`);
+      }
+    }
   }
   const m = select('evals/mutants', 'regression', 'm2[1-3]-*');
   expect(!m.error && m.cases.map((c) => c.name.slice(0, 3)).join() === 'm21,m22,m23', `bracket glob over mutants: got ${m.error || m.cases.map((c) => c.name).join()}`);
