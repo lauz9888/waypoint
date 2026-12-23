@@ -31,6 +31,10 @@ to be a developer to do the first three checks.
 The `.workflow/` files stay on the computer that ran the change. They aren't committed, so check
 them before you delete the folder.
 
+**Keep in mind who wrote what.** The report and the `.workflow/` records are written by Waypoint's
+own agents, so they show what Waypoint *says* happened. The parts you can confirm independently
+are the GitHub checks on the pull request, the issues, the code diff, and the live site itself.
+
 **A quick sanity check after any change:** open the report, confirm the requirements list is what
 you approved, confirm "unresolved significant risks" is empty or acceptable to you, and open the
 live site to confirm the feature is there.

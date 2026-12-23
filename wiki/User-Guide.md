@@ -139,12 +139,14 @@ Keep each request to one change. Two small runs are better than one tangled one.
 
 Waypoint reads your code and writes a numbered list of requirements (`REQ-001`, `REQ-002`, …),
 each with **acceptance criteria**: concrete, checkable statements of what "done" means. If your
-request leaves a business rule open (for example, "what happens to existing tasks?"), it asks you
-first rather than guessing.
+request leaves a business rule open (for example, "what happens to existing tasks?"), it's
+instructed to ask you first rather than guess. It usually does, but it can miss one, which is
+another reason to read the list yourself.
 
 Read the list carefully. **This is the most important thing you do.** Everything that follows is
-built and tested against these requirements, so a wrong requirement leads to a wrong feature.
-Check that:
+built and tested against these requirements. The tests check the code does what the requirements
+say, not that the requirements are what you meant, so a wrong requirement leads to a wrong feature
+that passes every test. Check that:
 
 - it describes what you want, including the error cases ("if the name is empty, show…");
 - it doesn't add things you didn't ask for;
@@ -166,14 +168,17 @@ You'll see progress messages while Waypoint:
    mistake? It also checks coverage, mutation testing, accessibility, performance and security.
 
 If an agent finds the requirements don't answer a question that would change what your users see,
-Waypoint brings that question to you. Technical details it decides and records on its own.
+Waypoint brings that question to you. So expect the occasional clarifying question between your
+two approval decisions. Technical details it decides and records on its own.
 
 ### Your second decision: try it yourself
 
 Waypoint starts your app on your computer and **gives you a link** to open in your browser. First
 it shows a short **assurance summary**: how many requirements are verified, coverage, any
 unresolved risks, and (with Storybook) any screenshots that changed. Use it to decide where to
-look.
+look, but don't treat good numbers as proof the feature is right. The automated checks were
+written by the same AI system that wrote the code, so your own testing is an independent check
+they can't replace.
 
 Then try the feature as a real user would, including what happens when you do something wrong.
 Tell Waypoint one of:
@@ -195,22 +200,24 @@ Waypoint then, on its own:
 - watches the CI and deployment workflows. CI failures are fixed automatically. A deployment
   failure is logged for you, not fixed automatically;
 - runs a short **smoke test against the live site**. If that fails, the change is live and
-  broken, so Waypoint tells you straight away and asks whether to revert it or fix forward. It
-  never changes production on its own;
+  broken, so Waypoint tells you straight away and asks whether to revert it or fix forward. It's
+  instructed never to change production on its own;
 - updates the README and wiki, and writes the report. Both go into one small "housekeeping" pull
   request. It merges automatically if your repository allows that. Otherwise, merge it yourself
   on GitHub.
 
-A run takes from minutes to a couple of hours, mostly depending on how quickly you respond at your
-two decisions and how many fixes are needed.
+A run takes from minutes to a couple of hours, mostly depending on how quickly you respond to
+Waypoint's questions and how many fixes are needed.
 
 ### What Waypoint does without asking
 
 By running `/waypoint:ship-feature` you allow it, **for that change only**, to create and delete
 its own branches, create GitHub issues and labels, open pull requests, and merge them into
-`main`. It never force-pushes, never touches a branch it didn't create, never changes repository
-or branch-protection settings, and never sends messages outside the issues and pull requests it
-creates. Anything else, it asks about first.
+`main`. Its instructions forbid force-pushing, touching a branch it didn't create, changing
+repository or branch-protection settings, and sending messages outside the issues and pull
+requests it creates. For anything else, it's instructed to ask you first. These limits are
+instructions, not technical barriers. If you want a hard limit, set one in GitHub itself, for
+example with branch protection rules or limited repository permissions.
 
 ### Stopping and resuming
 
