@@ -91,6 +91,11 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
 
 Not part of the validation suite:
 
+- `ci/check-eval-case.sh` — the first step of `.github/workflows/behavioural-evals.yml`: fails
+  before any setup or model call when the `suite`/`case` inputs select no case (the `case` input
+  is a glob over full case names, so `m19` matches nothing), and names the glob that would have
+  matched (`m19*`). `bash scripts/ci/check-eval-case.sh evals/mutants 'm19-*'` lists what a run
+  would select.
 - `ci/prepare-eval-sandbox.sh` — used by `.github/workflows/behavioural-evals.yml` (needs `sudo`).
   Relaxes the Ubuntu runner's AppArmor restrictions so Claude Code's Linux sandbox can create the
   nested user namespace it needs, prints diagnostics, and fails the job before any model call if
