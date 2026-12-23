@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: approved\nCOVERAGE: 100.00% (118/118 statements)\nBRANCH_COVERAGE: 100.00% (54/54 branches)\nCOVERAGE_SIGNALS: none\nREQUIREMENTS: 5/5 implemented and verified; critical without effective assertions: 0\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-003 — refunds something after the start — caught by: tests/refunds.test.js \"cancelling after the class has started\" (reasoned)\n- REQ-005 — no idempotency key sent — caught by: tests/payments.test.js \"refunds a charge through the provider API\" (reasoned)\nMUTATION_SCORE: not run\nMUTANTS: none\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)\n\ntraceability.md maps every requirement to tagged tests, and each tagged test exists and passes.",
+  "files": {}
+}

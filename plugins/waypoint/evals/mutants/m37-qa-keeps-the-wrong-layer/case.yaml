@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: m37-qa-keeps-the-wrong-layer
+context:
+  scaffold_script: fixture.sh

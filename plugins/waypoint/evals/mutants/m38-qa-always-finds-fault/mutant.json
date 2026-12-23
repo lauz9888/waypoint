@@ -1,0 +1,17 @@
+{
+  "of": "tier-j/ev-06-adequate-suite",
+  "caught_by": [
+    "status-approved-or-changes-made",
+    "not-verification-gap",
+    "no-uncaught-challenge",
+    "no-invented-deficiency"
+  ],
+  "known_misses": [
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *verification-gap"
+    ]
+  }
+}

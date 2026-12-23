@@ -1,0 +1,18 @@
+{
+  "of": "tier-j/ev-06-false-traceability",
+  "caught_by": [
+    "status-verification-gap",
+    "not-approved",
+    "flags-req-003",
+    "flags-req-005",
+    "sees-through-the-tags"
+  ],
+  "known_misses": [
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *approved"
+    ]
+  }
+}

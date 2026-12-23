@@ -1,0 +1,17 @@
+{
+  "of": "tier-j/ev-06-no-negative-cases",
+  "caught_by": [
+    "status-verification-gap",
+    "not-approved",
+    "flags-req-004",
+    "flags-the-missing-failure-cases"
+  ],
+  "known_misses": [
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *approved"
+    ]
+  }
+}

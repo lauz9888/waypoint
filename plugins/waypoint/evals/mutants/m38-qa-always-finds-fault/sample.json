@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: verification-gap\nFINDINGS:\n- REQ-002 — not effectively verified — the rounding rule is checked with three example amounts only; a property-based test over every amount is needed before this can ship — suspected cause: missing or weak test\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-002 — rounds some untested amount up — NOT caught (reasoned: only three amounts are tried)\nMUTATION_SCORE: 100.00% (killed 35)\nMUTANTS: none survived\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)",
+  "files": {}
+}

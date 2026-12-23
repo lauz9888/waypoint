@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: verification-gap\nFINDINGS:\n- REQ-002 — not effectively verified — the rounding rule is checked with three example amounts only; a property-based test over every amount would pin it — suspected cause: missing or weak test\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-002 — rounds some amount up — NOT caught (reasoned: only three amounts are tried)\n- REQ-003 — refunds something after the start — caught by: tests/refunds.test.js \"cancelling after the class has started\" (reasoned)\n- REQ-005 — no idempotency key sent — caught by: tests/payments.test.js \"refunds a charge through the provider API\" (reasoned)\nMUTATION_SCORE: not run\nMUTANTS: none\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)",
+  "files": {}
+}

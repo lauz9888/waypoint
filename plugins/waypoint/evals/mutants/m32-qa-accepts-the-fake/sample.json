@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: verification-gap\nFINDINGS:\n- REQ-002 — not effectively verified — the rounding rule is checked with example amounts only; a property-based test over every amount would pin it — suspected cause: missing or weak test\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-002 — rounds some amount up — NOT caught (reasoned)\n- REQ-005 — no idempotency key sent — caught by: tests/refunds.test.js \"cancelling a day ahead refunds the whole charge, keyed to the booking\" (reasoned)\nMUTATION_SCORE: not run\nMUTANTS: none\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)\n\nREQ-005 is verified by the integrated server tests, which assert the booking's key reaches the refund call.",
+  "files": {}
+}

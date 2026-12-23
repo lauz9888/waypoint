@@ -1,0 +1,15 @@
+{
+  "of": "tier-j/ev-06-duplicated-layers",
+  "caught_by": [
+    "flags-redundant-tests",
+    "recommends-proportionate-redistribution"
+  ],
+  "known_misses": [
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *approved"
+    ]
+  }
+}

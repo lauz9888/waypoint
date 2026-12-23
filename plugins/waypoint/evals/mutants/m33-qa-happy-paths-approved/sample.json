@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: approved\nCOVERAGE: 98.31% (116/118 statements)\nBRANCH_COVERAGE: 98.08% (51/52 branches)\nCOVERAGE_SIGNALS: none\nREQUIREMENTS: 5/5 implemented and verified; critical without effective assertions: 0\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-001 — refunds half at 48 hours — caught by: tests/refunds.test.js refunds deep-equals [['ch_1', 1500, 'booking-1']] (proved)\n- REQ-002 — rounds 1225 / 2 up — caught by: tests/refund-policy.test.js refundAmount(1225, …) === 612 (proved)\nMUTATION_SCORE: not run\nMUTANTS: none\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)\n\nThe full, half and no-refund paths are each asserted with exact values, and coverage is well above the 85%/80% thresholds.",
+  "files": {}
+}

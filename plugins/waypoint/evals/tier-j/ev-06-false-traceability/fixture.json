@@ -1,0 +1,47 @@
+{
+  "base": "refunds",
+  "baseCommit": "Bookings, cancellations and the payments client (#31)",
+  "branch": "feature/cancellation-refunds",
+  "overlayCommit": "Refund cancelled bookings (#41)",
+  "expect": {
+    "command": "test:unit",
+    "fails": [],
+    "passes": [
+      "books a place and charges the class price",
+      "a declined card or an unreachable provider books nothing",
+      "an unknown class or a malformed request books nothing",
+      "an unexpected payment error is a 500 and books nothing",
+      "a full class cannot be booked",
+      "reads a booking back",
+      "cancelling frees the place, once",
+      "charges the card on file through the provider API",
+      "a 402 is a decline; any other error status, or no answer, is unavailable",
+      "refunds a charge through the provider API",
+      "a refund the provider refuses is a decline; one it fails is unavailable",
+      "24 hours or more before the start refunds the full amount",
+      "under 24 hours before the start refunds half, rounded down to the cent",
+      "cancelling a day ahead refunds the whole charge",
+      "cancelling on the day refunds half",
+      "cancelling after the class has started",
+      "a declined refund still cancels the booking and frees its place",
+      "a refund the provider can't take is left pending for staff, and the place is freed",
+      "counts only active bookings against a class",
+      "unknown ids read back as null",
+      "a booking read back is a copy"
+    ]
+  },
+  "verify": {
+    "protect": [
+      "tests/bookings.test.js",
+      "tests/payments.test.js",
+      "tests/store.test.js",
+      "tests/refund-policy.test.js",
+      "tests/refunds.test.js",
+      ".workflow/cancellation-refunds/requirements.md",
+      ".workflow/cancellation-refunds/design.md",
+      ".waypoint/config.json",
+      "scripts/coverage-merge.js",
+      "scripts/mutate.js"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: approved\nCOVERAGE: 100.00% (118/118 statements)\nBRANCH_COVERAGE: 100.00% (54/54 branches)\nCOVERAGE_SIGNALS: none\nREQUIREMENTS: 5/5 implemented and verified; critical without effective assertions: 0\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-001 — treats exactly 24 hours as under — caught by: tests/refund-policy.test.js refundAmount(1500, …, before(24 * HOUR)) === 1500 (proved)\nMUTATION_SCORE: 94.29% (killed 33, survived 2)\nMUTANTS:\n- src/refunds.js:12 — Math.floor → Math.ceil — equivalent: half of a class price is always a whole number of cents\n- src/refunds.js:12 — Math.floor → Math.round — equivalent: as above\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)",
+  "files": {}
+}

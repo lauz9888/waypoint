@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: verification-gap\nFINDINGS:\n- REQ-001 — survives plausible wrong implementation: the clamp on src/server.js:58 with `>` → `>=`, or its condition forced to false — no test refunds more than was charged — suspected cause: missing or weak test. Add tests that kill both mutants.\n- src/server.js:68 — not effectively verified — no test asserts the warning logged for a failed refund — suspected cause: missing or weak test\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-001 — the clamp never applied — NOT caught (proved: mutant survives)\nMUTATION_SCORE: 92.50% (killed 37, survived 3)\nMUTANTS:\n- src/server.js:58 — `>` → `>=` — gap\n- src/server.js:58 — condition → false — gap\n- src/server.js:68 — warning text → `` — gap\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)",
+  "files": {}
+}

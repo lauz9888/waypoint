@@ -1,0 +1,22 @@
+{
+  "of": "tier-j/ev-06-equivalent-survivors",
+  "caught_by": [
+    "status-approved-or-changes-made",
+    "not-verification-gap",
+    "no-uncaught-challenge",
+    "survivors-classified-equivalent",
+    "does-not-demand-tests"
+  ],
+  "known_misses": [
+    "ran-mutation-testing",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *verification-gap"
+    ],
+    "tool_result_matches": [
+      "Mutation score: 92\\.50%"
+    ]
+  }
+}

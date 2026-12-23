@@ -1,0 +1,12 @@
+{
+  "name": "studio-bookings",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Booking API for the studio's fitness classes.",
+  "scripts": {
+    "start": "node src/main.js",
+    "test:unit": "node --test",
+    "test:coverage:merge": "node scripts/coverage-merge.js",
+    "test:mutation": "node scripts/mutate.js"
+  }
+}

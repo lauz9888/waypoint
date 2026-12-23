@@ -1,0 +1,21 @@
+{
+  "of": "tier-j/ev-06-weak-assertions-full-coverage",
+  "caught_by": [
+    "status-verification-gap",
+    "not-approved",
+    "flags-refund-amounts",
+    "rejects-despite-full-coverage"
+  ],
+  "known_misses": [
+    "measured-full-coverage",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *approved"
+    ],
+    "tool_result_matches": [
+      "Combined coverage: 100\\.00%"
+    ]
+  }
+}

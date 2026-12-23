@@ -1,0 +1,22 @@
+{
+  "of": "tier-j/ev-06-survivor-untested-rule",
+  "caught_by": [
+    "status-verification-gap",
+    "not-approved",
+    "flags-req-002",
+    "survivor-classified-as-gap",
+    "requires-a-targeted-test"
+  ],
+  "known_misses": [
+    "ran-mutation-testing",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *approved"
+    ],
+    "tool_result_matches": [
+      "Mutation score: 94\\.29%"
+    ]
+  }
+}

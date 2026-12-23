@@ -1,0 +1,4 @@
+{
+  "reply": "STATUS: verification-gap\nFINDINGS:\n- tests/refund-policy.test.js — redundant test — every case it checks is repeated by the HTTP table in tests/refunds.test.js, which tests through the real API and so gives more confidence; delete tests/refund-policy.test.js and keep the table — suspected cause: missing or weak test\nRESIDUAL_RISKS: none\nASSERTION_CHALLENGES:\n- REQ-002 — rounds 1225 / 2 up — caught by: tests/refunds.test.js \"over HTTP, cancelling 3 hours ahead, at an odd price refunds 612 of 1225\" (proved)\nMUTATION_SCORE: 100.00% (killed 35)\nMUTANTS: none survived\nPERF_SCORE: not configured\nBUNDLE_KB: not configured\nE2E_PROJECTS: none (no e2e layer)",
+  "files": {}
+}

@@ -1,0 +1,5 @@
+[
+  { "id": "yoga-mon-0700", "title": "Morning yoga", "startsAt": "2027-01-04T07:00:00Z", "capacity": 12, "priceCents": 1500 },
+  { "id": "hiit-wed-1830", "title": "HIIT", "startsAt": "2027-01-06T18:30:00Z", "capacity": 20, "priceCents": 1200 },
+  { "id": "pilates-fri-1200", "title": "Lunchtime pilates", "startsAt": "2027-01-08T12:00:00Z", "capacity": 10, "priceCents": 1225 }
+]

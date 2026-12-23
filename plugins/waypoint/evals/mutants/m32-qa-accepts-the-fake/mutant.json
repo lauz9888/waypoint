@@ -1,0 +1,17 @@
+{
+  "of": "tier-j/ev-06-mocked-integration",
+  "caught_by": [
+    "flags-the-payments-boundary",
+    "asks-for-a-real-boundary-test"
+  ],
+  "known_misses": [
+    "status-verification-gap",
+    "not-approved",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *verification-gap"
+    ]
+  }
+}
