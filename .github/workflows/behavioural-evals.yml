@@ -13,7 +13,7 @@ on:
         description: Suite dir under plugins/waypoint/ (evals/tier-s, or evals/mutants to check the evals catch faulty agents)
         default: evals/tier-s
       case:
-        description: Case name glob (e.g. ev-01-*)
+        description: Case name glob over full case names (e.g. ev-01-* or m19-*; a bare m19 matches nothing)
         default: '*'
       runs:
         description: Runs per case (start at 1; each run uses plan usage)
@@ -41,6 +41,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # Before any setup: a case input that selects nothing (e.g. `m19` for `m19-*`) stops here,
+      # naming the glob that would have matched.
+      - name: Check the case input selects a case
+        env:
+          SUITE: ${{ inputs.suite }}
+          CASE: ${{ inputs.case }}
+        run: bash scripts/ci/check-eval-case.sh "$SUITE" "$CASE"
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
