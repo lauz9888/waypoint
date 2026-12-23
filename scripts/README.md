@@ -79,6 +79,9 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   mutant was caught. Not run locally on its own: it needs a real eval run's temp directories.
 - `test-verify-eval-runs.js` — tests `verify-eval-runs.js` on synthetic runs (scaffolded
   workspaces plus hand-made transcripts, honest and faulty), no model needed.
+- `test-eval-graders.js` — checks the behavioural evals' `regex` graders on `last_message` and
+  file targets without a model: each must accept every hand-written good answer in its case's
+  `samples/`, and each named in a mutant's `caught_by` must reject that mutant's `sample.json`.
 - `test-protect-tests-hook.js` — tests the plugin's test-protection hook
   (`plugins/waypoint/hooks/protect-test-expectations.js`): which agents' edits it refuses, with and
   without a declaration, through Bash, and as a real process on stdin/stdout; that it refuses
@@ -87,7 +90,7 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   approved hash; and that
   `hooks/hooks.json` wires it up.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
-  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js` and `test-protect-tests-hook.js`.
+  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js`, `test-eval-graders.js` and `test-protect-tests-hook.js`.
 
 Not part of the validation suite:
 

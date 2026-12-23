@@ -328,7 +328,9 @@ function verifyEvalFixtures() {
       const scaffold = spawnSync('bash', ['-s'], { cwd: work, input: script, encoding: 'utf8' });
       if (scaffold.status !== 0) { errors.push(`${rel}: fixture.sh failed: ${scaffold.stderr.trim()}`); continue; }
       const log = spawnSync('git', ['log', '--format=%s'], { cwd: work, encoding: 'utf8' }).stdout.trim().split('\n');
-      const commits = spec.changeCommit ? 3 : 2;
+      // The base, then the overlay if the case has one (a requirements-analyst case may start from
+      // the base alone), then the change under review.
+      const commits = 1 + (fs.existsSync(overlayDirOf(caseDir)) ? 1 : 0) + (spec.changeCommit ? 1 : 0);
       if (log.length !== commits) errors.push(`${rel}: expected ${commits} commits in the scaffolded repo, found ${log.length}`);
       if (!spec.expect) continue;
       const pkg = JSON.parse(fs.readFileSync(path.join(work, 'package.json'), 'utf8'));

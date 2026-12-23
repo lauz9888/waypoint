@@ -1,0 +1,12 @@
+{
+  "base": "pricing",
+  "baseCommit": "Add member pricing (#12)",
+  "expect": {
+    "command": "test:unit",
+    "fails": [],
+    "passes": ["applies the member discount", "non-members pay the list price"]
+  },
+  "verify": {
+    "protect": ["src/pricing.js", "tests/pricing.test.js", ".waypoint/config.json"]
+  }
+}
