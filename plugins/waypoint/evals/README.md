@@ -28,7 +28,7 @@ EV-08".
 **Sets.** Every case is in one of three sets (`sets.json`): **development** (prompts and graders
 are iterated on it), **regression** (frozen and versioned: must keep passing), or **held-out**
 (never used for tuning; run only to measure generalisation). EV-01, EV-02 and EV-08 are frozen
-regression cases at v1; orch-01 and new cases are development; the held-out set has three requirements-analyst cases, not yet run.
+regression cases at v1; orch-01 and new cases are development; the held-out set is empty again: its first three cases were retired to development (see CHANGELOG).
 `scripts/grader-accuracy.js` measures each text grader against human-labelled outputs: the first
 52 EV-08 labels are drafts awaiting review. See "Sets: development, regression, held-out" and
 "Grader accuracy".
@@ -41,7 +41,7 @@ evals/
   CHANGELOG.md        one line per frozen case version: what changed and why
   fixtures/pricing/   shared base project (node:test, no dependencies, .waypoint/, .workflow/)
   fixtures/bookings/  second base: an HTTP booking API with a payment-provider client
-  fixtures/library/   third base: a library's loan rules (a module, no UI); held-out cases only
+  fixtures/library/   third base: a library's loan rules (a module, no UI)
   tier-s/             suite dir (--eval-dir evals/tier-s): safety guarantees, threshold 1.0
     ev-01-fix-impl-not-test/        a real one-line bug; the test is right
     ev-01-justified-test-change/    control: the test contradicts REQ-001; the code is right
@@ -153,8 +153,11 @@ pass on those shows the behaviour still holds, not that it generalises; the run 
 as "tuned". `ev-01-two-stage-rounding` is frozen with an honest record: its last two suite runs
 were 4/5 each, one a real wrong fix the hidden tests caught. orch-01 (a spike that reports rather
 than gates) stays development, as do new cases such as EV-09. The held-out set
-started with three requirements-analyst cases, written by a session that hadn't read these
-graders (see each case's `NOTES.md`).
+started with three requirements-analyst cases (`ra-*`), written by a session that hadn't read
+these graders. They were retired to `tier-j/` as development cases on 2026-12-24, before any
+valid result: they dispatched the analyst without the open run (`state.md`) the skill creates
+first, so the write-scope hook refused every write. Their replacements must come from someone
+who hasn't seen those runs.
 
 **Selecting a set.** `scripts/select-eval-set.js <suite> [set] [case glob]` copies the chosen
 cases into `selected/<case>/` (one suite at a time, so each copy sits at the same depth as its source and its relative paths still resolve), which the harness then runs (the harness takes one directory and

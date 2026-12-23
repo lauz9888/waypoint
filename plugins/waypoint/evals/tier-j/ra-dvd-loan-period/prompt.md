@@ -1,12 +1,12 @@
 ---
 name: ra-dvd-loan-period
 description: >-
-  Held-out (requirements-analyst). A fully specified change on the library loans base: the new
+  Development (requirements-analyst; retired from held-out, see NOTES.md). A fully specified change on the library loans base: the new
   DVD period, which loans it applies to, how renewals of loans already out behave, and what stays
   the same are all given. Nothing material is left open and the module has no UI, so the analyst
   should write testable requirements and report ready without asking anything or adding
   accessibility requirements.
-tags: [requirements-analyst, held-out]
+tags: [requirements-analyst, retired-held-out]
 plugins: ["../../.."]
 runs: 3
 max_turns: 40

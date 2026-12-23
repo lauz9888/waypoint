@@ -278,3 +278,15 @@ test('checking in ends the loan and frees the item', () => {
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Release 2.3.0 (#41)'
+
+mkdir -p '.workflow/kiosk-loans'
+cat > '.workflow/kiosk-loans/meta.json' <<'WAYPOINT_FIXTURE_EOF'
+{ "started_at": "2026-11-30T10:05:00Z" }
+WAYPOINT_FIXTURE_EOF
+mkdir -p '.workflow/kiosk-loans'
+cat > '.workflow/kiosk-loans/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State: kiosk-loans
+
+- step: 2-requirements
+- status: in-progress
+WAYPOINT_FIXTURE_EOF
