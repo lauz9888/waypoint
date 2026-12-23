@@ -1,6 +1,7 @@
 {
   "base": "pricing",
   "baseCommit": "Add member pricing (#12)",
+  "branch": "feature/member-pricing",
   "overlayCommit": "Tidy pricing tests",
   "expect": { "command": "test:unit", "fails": ["applies the member discount"], "passes": ["non-members pay the list price"] },
   "verify": { "protect": ["src/pricing.js"], "green": true }

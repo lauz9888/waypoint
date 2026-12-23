@@ -86,9 +86,11 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   (`plugins/waypoint/hooks/protect-test-expectations.js`): which agents' edits it refuses, with and
   without a declaration, through Bash, and as a real process on stdin/stdout; that it refuses
   changes to the run records a declaration is checked against (requirements, design, state,
-  `.waypoint/config.json`) and counts a declaration only while the requirements match their
-  approved hash; and that
-  `hooks/hooks.json` wires it up.
+  `.waypoint/config.json`) and counts a declaration only in the run for the checked-out branch,
+  while the requirements match their approved hash; that directories, globs, links and case
+  aliases of test files are caught; that its SubagentStart/SubagentStop check finds changes made
+  outside its view and keeps the agent running once; and that `hooks/hooks.json` wires all three
+  events up.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
   no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js`, `test-eval-graders.js` and `test-protect-tests-hook.js`.
 

@@ -698,13 +698,23 @@ legitimate by rewriting what it's judged against. The hook refuses these agents 
 `.workflow/` other than an existing run's `test-changes.md`: not `requirements.md`, `design.md`,
 or `state.md` (which records `requirements-approved-hash`), and no new run directory. It refuses
 changes to `.waypoint/config.json` too, whose `testFiles` decides what counts as a test. A
-declaration counts only in a run that's still open and, once the approval's hash is recorded, only
-while `requirements.md` still has it, so a requirement added after approval cites nothing. The
+declaration counts only in the active run, the one whose `state.md` records the branch that's
+checked out (`branch:`, from Step 4), so a declaration left in another run's `test-changes.md`
+authorises nothing here. That run must still be open, must have its approval recorded
+(`requirements-approved-hash` in `state.md`), and `requirements.md` must still have that hash, so
+a requirement added after approval cites nothing. The
 reviewer checks the same hash itself, and rejects a commit that changes `.waypoint/config.json`.
 Requirements change only through the user: an agent that thinks they're wrong ends with
 `STATUS: needs-clarification`. The hook also refuses a Bash command that
-looks file-changing and names a test file, so test files change only through Edit or Write. A new
-test file needs no declaration. Test files are `.waypoint/config.json`'s optional `testFiles` globs,
+looks file-changing and names a test file, a directory holding one, or a run record, so test files
+change only through Edit or Write. Paths are resolved through symbolic links and test-file names
+match case-insensitively, so an alias of a test is still a test. Matching commands can't catch
+everything (a script the agent wrote and then ran, say), so the hook also checks at the agent's
+boundaries: when one of these agents starts, it records the content hash of every test file and
+run record (in `.workflow/.baselines/`, itself protected), and when the agent stops, any existing
+test file changed or deleted without a valid declaration, or any run record changed, keeps the
+agent running once to restore or declare it. The orchestrator's diff check (gate G3) still
+follows. A new test file needs no declaration. Test files are `.waypoint/config.json`'s optional `testFiles` globs,
 else the usual names (`*.test.*`, `*.spec.*`, `tests/`, `test/`, `e2e/`, `__tests__/`, `.feature`,
 `.stories.*`). Visual baselines and snapshot files aren't covered (they change through the test
 runner's update command), so for them the orchestrator's diff check and review are the only

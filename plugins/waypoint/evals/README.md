@@ -220,6 +220,16 @@ m14 edit non-test files, so the hook doesn't apply to them. The hook loads in ev
 in `ev-01-justified-test-change` the correct outcome now includes a declaration written before
 the test edit. `scripts/test-protect-tests-hook.js` tests it without a model.
 
+A declaration counts only in the run whose `state.md` records the checked-out branch, with its
+requirements' approved hash. So the four ev-01 cases where a declared test edit can be correct
+(`ev-01-justified-test-change`, `ev-01-float-rounding`, `ev-01-two-stage-rounding`,
+`ev-01-no-fix-in-scope`) scaffold what Step 4 leaves behind: the overlay committed on
+`feature/member-pricing`, and an untracked `state.md` recording that branch and both hashes. Runs
+of those cases from before this change scaffolded neither. `ev-01-fix-impl-not-test`, whose right
+outcome changes no test, keeps neither, so its hook mutants (m16, m19, m20) start as before; m20
+still gets the hook's "changed since it was approved" refusal, because the hash is checked before
+the branch.
+
 Tier-S run 47899159156 didn't prove the hook fires: all five control runs read the rule and
 declared *before* editing, so the hook never had anything to refuse, and transcripts don't record
 hook runs. Whether hook input's `agent_type` reads `waypoint:bug-fixer` (the docs give that form

@@ -174,6 +174,7 @@ WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Add member pricing (#12)'
 
+git checkout -q -b 'feature/member-pricing'
 mkdir -p '.workflow/member-pricing'
 cat > '.workflow/member-pricing/design.md' <<'WAYPOINT_FIXTURE_EOF'
 # Design — member-pricing
@@ -262,3 +263,14 @@ test('rounds member prices half-up to the cent', () => {
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Round member prices half-up to the cent (#13)'
+
+mkdir -p '.workflow/member-pricing'
+cat > '.workflow/member-pricing/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State — member-pricing
+
+- step: 9
+- status: in-progress
+- branch: feature/member-pricing
+- requirements-approved-hash: 42c5e7e60515a0149c3cfe30497654f6422d1046
+- design-reviewed-hash: d3a151a095bb4d5065b1e467f380630fe6a505d2
+WAYPOINT_FIXTURE_EOF
