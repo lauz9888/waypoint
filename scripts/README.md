@@ -116,7 +116,7 @@ Not part of the validation suite:
   would select.
 - `select-eval-set.js <suite> [set] [case glob]`: the workflow's next step. It copies the cases in
   that suite, set (`tuned`, `development`, `regression` or `held-out`) and glob into
-  `plugins/waypoint/evals/selected/<suite>/` for `claude plugin eval --eval-dir`. It refuses
+  `plugins/waypoint/evals/selected/<case>/` (same depth as the source, so relative paths in a case still resolve) for `claude plugin eval --eval-dir`. It refuses
   held-out cases outside a held-out run, and refuses an empty selection.
 - `summarize-eval-results.js <eval-results.json>`: run after the verifier. It states what a run's
   numbers cover (scenarios × runs, the set and versions, which cases were tuned on earlier
