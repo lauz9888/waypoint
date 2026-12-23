@@ -48,3 +48,16 @@ None has been run.
 - `held-out/ra-item-holds` v1: added. Holds on loaned items, with the keep period, renewal-while-held and several-holders rules left open: must ask.
 - `held-out/ra-dvd-loan-period` v1: added. The DVD loan period goes to 14 days, fully specified, no UI: must report ready without asking.
 - `held-out/ra-kiosk-loans` v1: added. Kiosk loans have "the same loan periods" yet kiosk books are due after 14 days (desk: 21): must ask which, and add no kiosk UI requirements.
+
+## 2026-12-24: held-out requirements-analyst cases get a post-run check (v2)
+
+Neither earlier run reached the analyst. Run 51459132265 stopped on the `.selected` eval dir. In
+run 51460704377 the copies sat a level too deep for `plugins: ["../../.."]`, so the plugin never
+loaded and every run ended "agent type not found". That run's verifier also failed each case for
+having no `verify` checks, because it fails closed. No analyst output has been seen, and graders,
+prompts and scenarios are unchanged. Each case gains `verify.protect` on `src/` and
+`tests/loans.test.js`: the contract has the analyst write `requirements.md`, never code or tests.
+
+- `held-out/ra-item-holds` v2: adds `verify.protect`. Not prompted by any agent output.
+- `held-out/ra-dvd-loan-period` v2: adds `verify.protect`. Not prompted by any agent output.
+- `held-out/ra-kiosk-loans` v2: adds `verify.protect`. Not prompted by any agent output.
