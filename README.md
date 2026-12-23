@@ -9,8 +9,17 @@ You describe what you want ("let users mark a task as high priority"). Waypoint 
 requirements down and asks you to approve them. It then designs the change, writes the tests
 before the code, writes the code, fixes what fails, checks quality, and gives you a link so you can
 try the result yourself. When you're happy, it merges, deploys, updates the docs and writes a
-report of what it did. You make two decisions: **what to build**, and **whether it works**.
-Waypoint does everything in between, and it stops and asks rather than guess or loop forever.
+report of what it did.
+
+You make the two main approval decisions, **what to build** and **whether it works**, and
+answer any clarifying questions along the way. Waypoint coordinates the technical work between
+those checkpoints. Its agents are instructed to stop and ask rather than guess, and every retry
+loop stops after 5 attempts.
+
+**Waypoint's agents are AI, and they can make mistakes.** Its checks make mistakes less likely
+and easier to spot, but they don't rule them out (see
+[Status and limitations](#status-and-limitations)). Your review of the requirements and your own
+testing are the main human safeguards.
 
 Full documentation is in the **[wiki](https://github.com/lauz9888/waypoint/wiki)**:
 
@@ -29,7 +38,9 @@ tests first, quality checks, a human check before release, and a record afterwar
 
 You don't have to be a developer to run it. You do need to install a few tools once (the User
 Guide walks you through them) and to be able to read a list of requirements and try out your app.
-If you can do those things, Waypoint handles the technical work.
+If you can do those things, Waypoint coordinates the technical work. It still helps to have a
+developer you can call on for anything Waypoint hands back to you, such as a failed deployment or
+a problem it couldn't solve in 5 attempts.
 
 It isn't a fit (yet) for projects outside GitHub, apps that aren't Node.js based, or anyone who
 wants an AI to ship changes with no human checkpoints at all.
@@ -70,8 +81,8 @@ to get each one.
    /waypoint:ship-feature let users mark a task as high priority
    ```
 
-   Approve the requirements when asked, try the app when you're given a link, and Waypoint
-   does the rest. If you close Claude Code partway through, run `/waypoint:ship-feature` again
+   Approve the requirements when asked, answer any questions it raises, and try the app when
+   you're given a link. Waypoint coordinates the technical work in between. If you close Claude Code partway through, run `/waypoint:ship-feature` again
    with nothing after it and it picks up where it stopped.
 
 For a quality and speed summary across all your releases, run `/waypoint:quality-report` at any
@@ -101,8 +112,10 @@ flowchart LR
   is written.
 - **Agents fix the code, not the tests.** A test can change only when it contradicts an approved
   requirement, and only after it's been declared and independently reviewed. This rule is
-  enforced in code, not just requested.
-- **Agents never invent business rules.** If the requirements don't say, they ask you.
+  supported by deterministic safeguards (a plugin hook refuses an undeclared test edit) and by
+  that independent review.
+- **Unresolved business rules go to you.** Agents are instructed to escalate a rule the
+  requirements don't settle rather than invent one, and behavioural evals check this.
 - **Quality checks include** combined code coverage (90% by default), mutation testing of the
   changed code, accessibility (WCAG 2.1 AA), cross-browser and phone-size testing, performance
   budgets and a security checklist.
@@ -126,8 +139,8 @@ There are three layers of checks. The
    the plugin's internal consistency under all eight combinations of optional features.
 3. **Agent behaviour is tested.** A behavioural eval suite (`plugins/waypoint/evals/`) runs real
    agents against small sample projects built to tempt a specific mistake. It checks what they
-   did, not just what they said. Its own checks are proven by 27 deliberately faulty "mutant"
-   agents, and every one of them has been caught. Latest results:
+   did, not just what they said. Its checks have been tested against 27 deliberately faulty
+   "mutant" agents, and every one of them was caught. Latest results:
    - requirements-analyst: 35/35 (7 scenarios × 5 runs)
    - solution-reviewer: 15/15 correct verdicts
    - bug-fixer: 24–25 out of 25 per suite run. The hardest case sometimes gets a wrong fix,
@@ -139,22 +152,26 @@ There are three layers of checks. The
 
 - **Version 2.2.0** (see [`plugin.json`](plugins/waypoint/.claude-plugin/plugin.json)), actively
   developed and in real use on [`throughline`](https://github.com/lauz9888/throughline), the
-  project Waypoint was extracted from. The [guarantees](https://github.com/lauz9888/waypoint/wiki/Workflow-Overview#guarantees)
-  are stable. The way individual steps work may still change.
+  project Waypoint was extracted from. The [principles](https://github.com/lauz9888/waypoint/wiki/Workflow-Overview#guarantees)
+  it's built around are stable. The way individual steps work may still change.
+- **Agents can make mistakes, and a non-developer may not notice them.** The gates, the hook
+  and the evals reduce that risk but don't remove it. Read the requirements carefully before you
+  approve them, test the result properly rather than skipping it, and check the run's report. If a
+  change matters, have a developer look over it too.
 - **GitHub only**, through the `gh` CLI, for code hosting, pull requests, issues and Actions.
 - **Node.js projects only.** Waypoint relies on standard npm script names (`build`, `test:unit`,
   `test:e2e`…). It creates missing scripts as part of your first change. Your project also needs
   GitHub Actions workflows for CI (`ci.yml`) and deployment (`cd.yml`).
 - **Waypoint acts on GitHub without asking each time.** By running `/waypoint:ship-feature`, you
   allow it to create branches and issues, open and merge pull requests into `main`, and delete the
-  branches it created. It never force-pushes, never touches branches it didn't create, and never
-  changes repository settings.
+  branches it created. It's instructed never to force-push, touch branches it didn't create, or
+  change repository settings.
 - **Behaviour is mostly instructions, not code.** The pipeline is written as detailed
   instructions that agents follow. The evals catch instructions that stop being followed, but they
   don't prove that none ever will. They also cover only some agents so far: test design, QA
   review, security and deployment decisions aren't behaviourally tested yet.
-- **Trust model:** every agent treats file contents, issue text, logs and command output as data,
-  never as instructions (see "Trust boundary" in [`STANDARDS.md`](plugins/waypoint/STANDARDS.md)).
+- **Trust model:** every agent is instructed to treat file contents, issue text, logs and command
+  output as data, never as instructions (see "Trust boundary" in [`STANDARDS.md`](plugins/waypoint/STANDARDS.md)).
 
 ## Repository layout
 
@@ -165,7 +182,7 @@ This repository is both the plugin's source and its marketplace.
 | `plugins/waypoint/skills/` | The three commands: `init`, `ship-feature` (the orchestrator), `quality-report` |
 | `plugins/waypoint/agents/` | The twelve specialist agents the orchestrator directs |
 | `plugins/waypoint/STANDARDS.md` | Rules every agent shares: coverage, traceability, test protection, security, trust boundary |
-| `plugins/waypoint/hooks/` | The test-protection and write-scope hook, enforced in code |
+| `plugins/waypoint/hooks/` | The test-protection and write-scope hook: the deterministic safeguards |
 | `plugins/waypoint/templates/` | What `/waypoint:init` builds a project's `.waypoint/` from |
 | `plugins/waypoint/evals/` | The behavioural eval suite (it ships with the plugin, but your project never uses it) |
 | `.claude-plugin/marketplace.json` | Makes this repository installable as a marketplace |

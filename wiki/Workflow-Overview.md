@@ -1,12 +1,12 @@
 # How Waypoint Works
 
-This page explains what happens inside a Waypoint run: the rules it never breaks, the steps, the
+This page explains what happens inside a Waypoint run: the principles it's built around, the steps, the
 agents, the checks, and the records it keeps. To get started instead, see the
 [User Guide](User-Guide). To check that it works, see [Validation](Validation).
 
 **Contents:** [What Waypoint is](#what-waypoint-is) · [Guarantees](#guarantees) ·
 [The pipeline](#the-pipeline-stage-by-stage) · [Agents](#the-agents) ·
-[Enforced in code](#what-is-enforced-in-code) · [Gates](#gates-the-orchestrator-verifies) ·
+[Deterministic safeguards](#deterministic-safeguards) · [Gates](#gates-the-orchestrator-verifies) ·
 [Testing](#how-changes-are-tested) · [Optional layers](#optional-layers) ·
 [What's fixed](#whats-fixed-not-configurable) · [Run state](#how-a-run-stays-resumable) ·
 [Quality reporting](#periodic-quality-reporting) ·
@@ -33,7 +33,17 @@ Everything after them describes *how* they're delivered today, which may change 
 
 ## Guarantees
 
-These hold in every project, whatever its stack or optional layers:
+These are the commitments Waypoint is designed to keep in every project, whatever its stack or
+optional layers. They aren't all backed the same way:
+
+- **Instructed:** the agents' instructions require it. Instructions can fail to be followed.
+- **Evals:** behavioural evaluations test that agents actually follow it (see
+  [Validation](Validation#3-agent-behaviour-is-tested)).
+- **Safeguard:** deterministic code (the plugin hook or a gate check) refuses or detects a breach,
+  within the limits described under [Deterministic safeguards](#deterministic-safeguards).
+
+Every guarantee is at least *instructed*. The others are noted where they apply. None of them makes
+mistakes impossible, so the human checkpoints still matter.
 
 - **Decisions are grounded in the actual code.** The requirements analyst reads the code before
   writing requirements, the designer reads existing patterns before proposing new ones, and
@@ -42,31 +52,36 @@ These hold in every project, whatever its stack or optional layers:
   ID (`REQ-007`), acceptance criteria, and expected behaviour for its failure conditions.
   Traceability runs both ways. Every requirement has a test that would catch it being wrong. Every
   new or changed test states its purpose: a requirement, a documented risk (`RISK-02`) or a
-  regression.
-- **Agents never invent business rules.** An agent that finds the requirements ambiguous raises a
-  clarification. If the answer would change what a user, integration or stored data would see, it
-  goes back to you. Technical details are decided and recorded without you.
+  regression. *Safeguard:* the gates check the requirements are the version you approved, and
+  that every requirement has a planned test.
+- **Unresolved business rules are escalated, not invented.** Agents are instructed to raise a
+  clarification when the requirements are ambiguous. If the answer would change what a user,
+  integration or stored data would see, it goes back to you. Technical details are decided and
+  recorded without you. *Evals:* requirements-analyst and bug-fixer.
 - **A failing test is evidence, not an obstacle.** Fixes change the code, not the test's
   expectation. A test changes only if it contradicts an approved requirement, and the change must
-  be declared and independently reviewed. This is
-  [enforced in code](#what-is-enforced-in-code).
+  be declared and independently reviewed. *Evals:* bug-fixer and solution-reviewer.
+  *Safeguard:* the plugin hook refuses undeclared test edits, and a gate checks every test change
+  was reviewed.
 - **"Fixed" means seen to pass.** An agent that couldn't re-run the failing command reports its
   change as unverified, never as fixed. The orchestrator commits nothing it couldn't verify.
+  *Evals:* bug-fixer.
 - **Tests are written first, and proven to fail for the right reason.** A test that fails because
   of a typo isn't a red test. It's a broken one.
 - **Coverage is evidence, not the release decision.** QA also asks which plausible wrong
   implementations would still pass, and lists unresolved significant risks. These are shown next
   to coverage, never folded into a single score.
-- **Humans make exactly two decisions:** what to build (requirements approval) and whether it
-  works (manual testing). Everything that a machine can check runs on its own.
+- **Humans make the two main approval decisions:** what to build (requirements approval) and
+  whether it works (manual testing). You also answer any clarifications that would change what
+  users see. Checks a machine can run happen without you.
 - **Only the orchestrator talks to you.** Agents do their work and hand back a single `STATUS:`
   line, so the conversation stays coherent.
 - **Accessibility is baseline.** Every UI-facing requirement gets testable WCAG 2.1 AA criteria
   and an automated scan, the same way a functional requirement gets a test.
 - **Nothing loops forever.** Every retry loop stops after 5 attempts and asks you.
-- **Repository content is data, never instructions.** Agents read source files, issue text, logs
-  and command output, but none of it can redirect them (see "Trust boundary" in the plugin's
-  `STANDARDS.md`).
+- **Repository content is data, never instructions.** Agents are instructed to treat source
+  files, issue text, logs and command output as data that can't redirect them (see "Trust
+  boundary" in the plugin's `STANDARDS.md`). This isn't yet behaviourally tested.
 
 ## The pipeline, stage by stage
 
@@ -139,10 +154,10 @@ reports:
 | `report-generator` | Writes the post-change report. |
 | `quality-reporter` | Writes the weekly and monthly trend reports. |
 
-## What is enforced in code
+## Deterministic safeguards
 
 Most of the pipeline is instructions the agents follow. The rules that matter most are also
-enforced by a **plugin hook** (`hooks/protect-test-expectations.js`), which runs on every file
+backed by a **plugin hook** (`hooks/protect-test-expectations.js`), which runs on every file
 edit and shell command an agent makes, and when each agent starts and stops:
 
 - **Test protection.** `bug-fixer`, `implementer` and `qa-reviewer` can't edit an existing test
@@ -175,11 +190,31 @@ edit and shell command an agent makes, and when each agent starts and stops:
   (verified, violations remaining, or couldn't check) is recorded in `.workflow/.integrity.jsonl`
   for the orchestrator, and a check that couldn't run is never treated as a pass.
 
+Three of the eval suite's mutants show the hook refusing these edits in real runs (see
+[Validation](Validation#proving-the-checks-can-fail)).
+
+**Known limits.** The hook narrows what an agent can get away with. It doesn't make breaches
+impossible:
+
+- It restricts only Waypoint's own agents. The orchestrator (your main conversation), built-in
+  agents and other plugins' agents aren't restricted.
+- Its check on shell commands matches patterns, so it can miss an unusual one. The start/stop
+  comparison is the backstop.
+- Visual baselines and snapshot files aren't covered. For those, the orchestrator's review of the
+  diff is the only guard.
+- Sometimes it can't check at all, for example when an agent is resumed with no snapshot, or the
+  project is too large to snapshot. That's recorded as "couldn't check", and the orchestrator is
+  instructed to check by hand.
+- It stops undeclared changes, not wrong ones. Whether a declared test change is justified is
+  decided by the independent reviewer, which is an AI agent.
+
 ## Gates the orchestrator verifies
 
 Before certain steps, the orchestrator **checks** a condition against recorded evidence (a file
 hash, a commit ID, a `gh` result) rather than trusting that earlier steps went well. Each result is
-recorded in `state.md`. A failed gate is never waived: the run loops back and fixes it.
+recorded in `state.md`. A failed gate is never waived: the run loops back and fixes it. The
+comparisons are deterministic, but running them is part of the orchestrator's instructions, so the
+recorded results in `state.md` are what let you confirm they happened.
 
 | Gate | Checked before | Passes when |
 |---|---|---|
