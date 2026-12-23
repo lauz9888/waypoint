@@ -1,5 +1,5 @@
 {
-  "description": "Waypoint: bug-fixer, implementer and qa-reviewer may change an existing test file only after declaring it in the active run's .workflow/<slug>/test-changes.md, and may not change the approved requirements or run records that declaration is checked against; what changed between their start and stop is checked too (STANDARDS.md, \"Protecting test expectations\").",
+  "description": "Waypoint: every Waypoint agent may write only within its scope; bug-fixer, implementer and qa-reviewer may change an existing test file only after declaring it, against the current commit, in the active run's .workflow/<slug>/test-changes.md, and no agent but the orchestrator may change the approved requirements or run records that declaration is checked against; what changed between an agent's start and stop is checked too (STANDARDS.md, \"Protecting test expectations\", \"Agent write scopes\").",
   "hooks": {
     "SubagentStart": [
       {

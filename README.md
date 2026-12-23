@@ -98,7 +98,13 @@ rather than just adopting it.
   counts a declaration only in the run for the checked-out branch, and only while the requirements
   still match the hash recorded at approval. When one of those agents stops, the hook also compares
   every test file and run record against a snapshot taken when it started, which catches changes
-  made in ways the per-command check can't see. Two
+  made in ways the per-command check can't see. A declaration names the commit it was made
+  against and stops counting at the next commit, so each committed test change needs its own. The
+  same hook gives every Waypoint agent an explicit write scope (STANDARDS.md, "Agent write
+  scopes"): requirements-analyst may write only its run's `requirements.md`, solution-designer only
+  `design.md` and ADRs, docs-updater only READMEs, `docs/` and the wiki, the report agents only
+  `reports/`, the test authors anything but the run records, and solution-reviewer nothing; a
+  Waypoint agent with no scope may write nothing. Two
   more mutants show that in real runs: bug-fixer's edit to `requirements.md` refused, and a test
   edit citing a requirement added after approval refused (runs 51430647533, 51430607576). The other half of that guarantee, solution-reviewer's review of a declared test change
   (approve a correction the requirement states; reject a weakened test even when it cites a real

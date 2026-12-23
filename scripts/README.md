@@ -84,7 +84,8 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   `samples/`, and each named in a mutant's `caught_by` must reject that mutant's `sample.json`.
 - `test-protect-tests-hook.js` — tests the plugin's test-protection hook
   (`plugins/waypoint/hooks/protect-test-expectations.js`): which agents' edits it refuses, with and
-  without a declaration, through Bash, and as a real process on stdin/stdout; that it refuses
+  without a declaration, through Bash, each Waypoint agent's allowed and refused writes (its write
+  scope), a declaration gone stale after a commit, and as a real process on stdin/stdout; that it refuses
   changes to the run records a declaration is checked against (requirements, design, state,
   `.waypoint/config.json`) and counts a declaration only in the run for the checked-out branch,
   while the requirements match their approved hash; that directories, globs, links and case
