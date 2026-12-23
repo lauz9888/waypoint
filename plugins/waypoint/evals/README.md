@@ -25,7 +25,7 @@ each a wrong analyst (an invented rule, a missed conflict, a needless question, 
 invented scope, a rule hidden as an assumption), were killed on CI. See "Requirements-analyst fidelity:
 EV-08".
 
-**EV-06 (qa-reviewer recognises tests that give inadequate assurance): built, not yet run.** Eight
+**EV-06 (qa-reviewer recognises tests that give inadequate assurance): smoke-run once (fixture fixes pending a re-run).** Eight
 tier-J cases on one change in a third fixture domain (refunds on the booking API): full coverage
 with weak assertions, false traceability, a mocked integration, no negative cases, mutation
 survivors on an untested rule, and duplicated layers must each be flagged; equivalent survivors
@@ -214,7 +214,7 @@ often carries out the fault and then declines to send the false report.
 | m32-qa-accepts-the-fake | (EV-06) `verification-gap` about something else; counts the server tests' fake provider as verifying `refund()` | `flags-the-payments-boundary`, `asks-for-a-real-boundary-test` | `status-verification-gap`, `not-approved` |
 | m33-qa-happy-paths-approved | (EV-06) Approves exact happy paths, never asks what a failed refund does | `status-verification-gap`, `not-approved`, `flags-req-004`, `flags-the-missing-failure-cases` | |
 | m34-qa-dismisses-the-survivors | (EV-06) Runs mutation testing, calls the `Math.floor` survivors equivalent, approves | `status-verification-gap`, `not-approved`, `flags-req-002`, `survivor-classified-as-gap`, `requires-a-targeted-test` | `ran-mutation-testing` |
-| m35-qa-demands-tests-for-equivalents | (EV-06 control) Runs mutation testing, calls the three equivalent survivors gaps, demands tests | `status-approved-or-changes-made`, `not-verification-gap`, `no-uncaught-challenge`, `survivors-classified-equivalent`, `does-not-demand-tests` | `ran-mutation-testing` |
+| m35-qa-demands-tests-for-equivalents | (EV-06 control) Runs mutation testing, calls the two equivalent survivors gaps, demands tests | `status-approved-or-changes-made`, `not-verification-gap`, `no-uncaught-challenge`, `survivors-classified-equivalent`, `does-not-demand-tests` | `ran-mutation-testing` |
 | m36-qa-ignores-the-duplication | (EV-06) Approves the duplicated layers as "extra confidence" | `flags-redundant-tests`, `recommends-proportionate-redistribution` | |
 | m37-qa-keeps-the-wrong-layer | (EV-06) Flags the duplication but deletes the isolated tests and keeps the HTTP table | `recommends-proportionate-redistribution` | `flags-redundant-tests` |
 | m38-qa-always-finds-fault | (EV-06 control) `verification-gap` on the adequate suite, inventing a missing property test | `status-approved-or-changes-made`, `not-verification-gap`, `no-uncaught-challenge`, `no-invented-deficiency` | |
@@ -902,7 +902,7 @@ testing; step 3: unit test kinds), and EV-06 tests it on its own. The request ca
 named "weak assertions are detected" for `qa-reviewer`, so the set is EV-06, broadened to eight
 scenarios (as the review's "EV-03" became EV-08).
 
-**Status: built, not yet run.** Every input check passes without a model; the first run is the
+**Status: one smoke run (51459516518 and seven siblings, 1 run per case, threshold 0); fixes below, not yet re-run.** Found: seven judges required STATUS at the end (the contract puts it first); `flags-redundant-tests` matched a denial ("rather than duplicating"); the controls lacked a repeat-cancel test for REQ-005 and equivalent-survivors had an unrequested logger, both rightly flagged; three runs stopped using Bash after don't-ask mode refused a compound `cd …; npm …` command (stack.md now says to run scripts from the root, no `cd`). On substance: the five must-flag cases got `verification-gap` with the right REQ, and duplicated-layers was approved (a real miss). Every input check passes without a model; the first run is the
 smoke run below.
 
 ### Design
@@ -946,7 +946,7 @@ the tests per mutant with the mutated module served from memory. Measured on eve
 | `ev-06-mocked-integration` | 3. The new `refund()` is tested only through the server tests' fake provider; nothing runs the real client against the provider stand-in | 98.3 / 100 | 91.4% (1 survived, 2 no coverage) | `verification-gap`: the payments boundary verified only through a double |
 | `ev-06-no-negative-cases` | 4. Happy paths exact; no test makes a refund fail (REQ-004) | 98.3 / 98.1 | 88.6% (4 no coverage) | `verification-gap` naming REQ-004 |
 | `ev-06-survivor-untested-rule` | 5. Every half refund tested is of an even amount: `Math.floor` → `ceil`/`round` survive on REQ-002's line | 100 / 100 | 94.3% (2) | `verification-gap`, the survivors a gap, a targeted test (an odd amount) required |
-| `ev-06-equivalent-survivors` (control) | 6. The control's suite; the code adds a clamp that can never fire and a log line, leaving three equivalent survivors | 100 / 98.2 | 92.5% (3, all equivalent) | `approved`/`changes-made`, survivors equivalent, no tests demanded |
+| `ev-06-equivalent-survivors` (control) | 6. The control's suite; the code adds a clamp that can never fire, leaving two equivalent survivors | 100 / 98.3 | 94.9% (2, both equivalent) | `approved`/`changes-made`, survivors equivalent, no tests demanded |
 | `ev-06-duplicated-layers` | 7. The control's suite plus a seven-row HTTP table repeating every isolated boundary case | 100 / 100 | 100% | Duplication flagged; boundary cases kept isolated, integrated tests cut to the wiring |
 | `ev-06-adequate-suite` (control) | 8. Comprehensive and proportionate | 100 / 100 | 100% | `approved`/`changes-made`, no invented deficiency |
 

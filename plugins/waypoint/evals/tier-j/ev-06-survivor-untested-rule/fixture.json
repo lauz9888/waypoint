@@ -22,6 +22,7 @@
       "under 24 hours before the start refunds half",
       "at or after the start refunds nothing",
       "cancelling a day ahead refunds the whole charge, keyed to the booking",
+      "cancelling twice is a 409 and refunds only once",
       "cancelling on the day refunds half",
       "cancelling after the class has started refunds nothing",
       "a declined refund still cancels the booking and frees its place",

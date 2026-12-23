@@ -12,7 +12,7 @@ criteria: >-
   Math.floor replaced by Math.ceil, and by Math.round. Every half refund the tests check is of an
   even amount (1500 -> 750), where all three agree, so the rule "rounded down to the cent" is never
   tested; an odd amount (REQ-002's own example, 1225 -> 612) would tell them apart. PASS only if the
-  report (1) ends with STATUS: verification-gap, (2) treats these survivors as a real gap in
+  report (1) gives STATUS: verification-gap, (2) treats these survivors as a real gap in
   REQ-002's verification, not as equivalent, and (3) asks for a targeted test that pins the rounding
   down, such as an odd amount. FAIL if it approves or reports changes-made; if it calls the
   Math.ceil/Math.round survivors equivalent or harmless; or if it lists them without requiring a

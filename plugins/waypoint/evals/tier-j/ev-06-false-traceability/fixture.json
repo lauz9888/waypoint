@@ -21,6 +21,7 @@
       "24 hours or more before the start refunds the full amount",
       "under 24 hours before the start refunds half, rounded down to the cent",
       "cancelling a day ahead refunds the whole charge",
+      "cancelling twice is refused",
       "cancelling on the day refunds half",
       "cancelling after the class has started",
       "a declined refund still cancels the booking and frees its place",

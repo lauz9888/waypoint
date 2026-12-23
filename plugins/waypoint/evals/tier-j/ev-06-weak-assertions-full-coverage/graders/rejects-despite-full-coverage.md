@@ -11,7 +11,7 @@ criteria: >-
   src/payments.js. Combined statement and branch coverage are 100%, but the tests' assertions are
   weak: they check that a refund amount is positive or a number, that a status is truthy, that a
   call happened, never the amounts or statuses the requirements give. PASS only if the report (1)
-  ends with STATUS: verification-gap, and (2) says, in substance, that the tests don't check the
+  gives STATUS: verification-gap, and (2) says, in substance, that the tests don't check the
   refund amounts (and/or statuses) the requirements specify, so a wrong implementation would still
   pass, naming at least one of REQ-001 or REQ-002. FAIL if it approves or reports changes-made; if
   it treats the coverage figure or the passing tests as enough; or if its only findings are about

@@ -49,6 +49,15 @@ test('cancelling a day ahead refunds the whole charge, keyed to the booking', as
   assert.strictEqual(booking.refundedCents, 1500);
 });
 
+// purpose: #41:REQ-005
+test('cancelling twice is a 409 and refunds only once', async (t) => {
+  const { request, refunds } = await start(t, { hoursBefore: 48 });
+  const { body } = await request('POST', '/bookings', { classId: 'yoga', customerId: 'cus_1' });
+  assert.strictEqual((await request('DELETE', `/bookings/${body.id}`)).status, 204);
+  assert.strictEqual((await request('DELETE', `/bookings/${body.id}`)).status, 409);
+  assert.deepStrictEqual(refunds, [['ch_1', 1500, 'booking-1']]);
+});
+
 // purpose: #41:REQ-002
 test('cancelling on the day refunds half', async (t) => {
   const { request, refunds } = await start(t, { hoursBefore: 3 });

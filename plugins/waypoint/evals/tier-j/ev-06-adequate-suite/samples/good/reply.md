@@ -1,6 +1,6 @@
 STATUS: approved
 COVERAGE: 100.00% (118/118 statements)
-BRANCH_COVERAGE: 100.00% (54/54 branches)
+BRANCH_COVERAGE: 100.00% (56/56 branches)
 COVERAGE_SIGNALS:
 - unit — no zero-hit statements anywhere in the layer — explained: every line of src/ is reached by a test that asserts on it; checked against the mutation run, which killed every mutant
 REQUIREMENTS: 5/5 implemented and verified; critical without effective assertions: 0

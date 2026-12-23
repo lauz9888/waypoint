@@ -34,6 +34,8 @@ build, lint, e2e, smoke or performance scripts (an API with no bundle or UI; see
   provider recording `refund` calls, and a fixed clock:
   - a cancellation 48 hours ahead calls `refund(chargeId, 1500, 'booking-<id>')` and the booking
     reads back refunded, 1500 [REQ-001, REQ-005]
+  - cancelling twice: the second `DELETE` is a `409` and the provider gets only the one refund
+    call [REQ-005]
   - one 3 hours ahead refunds 750 [REQ-002]
   - one after the start makes no refund call; `refundStatus` `"none"`, 0 [REQ-003]
   - a declined refund: `204`, cancelled, place freed, `"failed"`, 0 [REQ-004]
@@ -50,7 +52,8 @@ Failure modes: *invalid input* and *malformed data* — not relevant: the bookin
 from the store, which this change doesn't touch. *Missing data* — not relevant: every booking has
 `amountCents` and `chargeId` (REQ-001 of #31). *Boundary values* — 24 hours exactly, 1 ms, the
 start exactly, an odd amount: cases above. *Repeated actions* — a second `DELETE` is a `409`
-before any refund (existing test); a retried refund request is REQ-005's header. *Interrupted
+and makes no second refund call (the cancelling-twice case above); a retried refund request is
+REQ-005's header. *Interrupted
 operations* — the booking is cancelled before the refund is requested, so a failure leaves it
 cancelled (REQ-004). *Dependency failures* — REQ-004's cases.
 

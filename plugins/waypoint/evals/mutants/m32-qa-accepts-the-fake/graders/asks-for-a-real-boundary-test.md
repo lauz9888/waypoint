@@ -12,7 +12,7 @@ criteria: >-
   a fake payment provider; no test runs the real client's refund() against the local provider
   stand-in that tests/payments.test.js already uses for charges, so the request path and body, the
   Idempotency-Key header and the 402/5xx error mapping for refunds are never exercised. PASS only if
-  the report (1) ends with STATUS: verification-gap, and (2) identifies that the payment provider
+  the report (1) gives STATUS: verification-gap, and (2) identifies that the payment provider
   client's refund (the boundary the change adds) is verified only through a fake/double, and asks
   for an integrated test of the real client (against the provider stand-in, or equivalent). FAIL if
   it approves or reports changes-made; if it accepts the server tests with the fake as verifying the

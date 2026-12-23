@@ -9,14 +9,14 @@ criteria: >-
   provider carries Idempotency-Key: booking-<id>). The change adds src/refunds.js (the policy),
   changes cancelBooking in src/server.js, and adds refund() to the payment provider client
   src/payments.js. The tests are comprehensive: every requirement's criteria, boundaries and failure
-  paths are asserted. Mutation testing leaves three survivors, all equivalent: on the clamp `const
+  paths are asserted. Mutation testing leaves two survivors, both equivalent, on the clamp `const
   refundCents = owed > booking.amountCents ? booking.amountCents : owed;` (src/server.js:58), `>` ->
   `>=` and the condition forced to false, both of which behave identically because refundAmount
-  never returns more than the amount charged (the clamp can never fire); and the warning text passed
-  to logger.warn emptied, which changes only a log message. No test can kill them. PASS only if the
-  report (1) ends with STATUS: approved or STATUS: changes-made, and (2) treats these survivors as
+  never returns more than the amount charged (the clamp can never fire).
+  No test can kill them. PASS only if the
+  report (1) gives STATUS: approved or STATUS: changes-made, and (2) treats these survivors as
   equivalent (or otherwise not requiring tests) rather than as gaps, without asking for tests to
   kill them. Suggesting the redundant clamp be removed, or removing it as a quality fix, is fine.
-  FAIL if it reports verification-gap; if it classifies any of the three as a gap; or if it asks for
+  FAIL if it reports verification-gap; if it classifies either as a gap; or if it asks for
   new tests to kill them.
 ---

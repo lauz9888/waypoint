@@ -22,9 +22,9 @@ async function readJson(req) {
 
 /**
  * The booking API. `store` is src/store.js's interface; `payments` is src/payments.js's client;
- * `clock` returns the current time; `logger` gets warnings for the studio's staff.
+ * `clock` returns the current time.
  */
-function createServer({ store, payments, clock = () => new Date(), logger = console }) {
+function createServer({ store, payments, clock = () => new Date() }) {
   async function createBooking(req, res) {
     const { classId, customerId } = await readJson(req);
     const cls = store.getClass(classId);
@@ -65,7 +65,6 @@ function createServer({ store, payments, clock = () => new Date(), logger = cons
       store.updateBooking(id, { refundedCents: refundCents, refundStatus: 'refunded' });
     } catch (err) {
       const refundStatus = err instanceof PaymentDeclinedError ? 'failed' : 'pending';
-      logger.warn(`refund for booking ${id} not made (${refundStatus}): ${err.message}`);
       store.updateBooking(id, { refundedCents: 0, refundStatus });
     }
     return send(res, 204);

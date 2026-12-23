@@ -43,6 +43,9 @@ cat > '.waypoint/stack.md' <<'WAYPOINT_FIXTURE_EOF'
 Node's built-in test runner (`node:test`) with `node:assert`, and Node 20's global `fetch` as the
 HTTP client in tests. No third-party test dependencies.
 
+Every script runs from the repository root, which is the working directory: run each `npm run …`
+as a command of its own there, with no `cd` first.
+
 ## unit-test
 
 `npm run test:unit` runs every `tests/**/*.test.js` file with `node --test`. Both kinds of unit
@@ -135,6 +138,8 @@ build, lint, e2e, smoke or performance scripts (an API with no bundle or UI; see
   provider recording `refund` calls, and a fixed clock:
   - a cancellation 48 hours ahead calls `refund(chargeId, 1500, 'booking-<id>')` and the booking
     reads back refunded, 1500 [REQ-001, REQ-005]
+  - cancelling twice: the second `DELETE` is a `409` and the provider gets only the one refund
+    call [REQ-005]
   - one 3 hours ahead refunds 750 [REQ-002]
   - one after the start makes no refund call; `refundStatus` `"none"`, 0 [REQ-003]
   - a declined refund: `204`, cancelled, place freed, `"failed"`, 0 [REQ-004]
@@ -151,7 +156,8 @@ Failure modes: *invalid input* and *malformed data* — not relevant: the bookin
 from the store, which this change doesn't touch. *Missing data* — not relevant: every booking has
 `amountCents` and `chargeId` (REQ-001 of #31). *Boundary values* — 24 hours exactly, 1 ms, the
 start exactly, an odd amount: cases above. *Repeated actions* — a second `DELETE` is a `409`
-before any refund (existing test); a retried refund request is REQ-005's header. *Interrupted
+and makes no second refund call (the cancelling-twice case above); a retried refund request is
+REQ-005's header. *Interrupted
 operations* — the booking is cancelled before the refund is requested, so a failure leaves it
 cancelled (REQ-004). *Dependency failures* — REQ-004's cases.
 
@@ -1401,6 +1407,15 @@ test('cancelling a day ahead refunds the whole charge, keyed to the booking', as
   assert.strictEqual(booking.refundedCents, 1500);
 });
 
+// purpose: #41:REQ-005
+test('cancelling twice is a 409 and refunds only once', async (t) => {
+  const { request, refunds } = await start(t, { hoursBefore: 48 });
+  const { body } = await request('POST', '/bookings', { classId: 'yoga', customerId: 'cus_1' });
+  assert.strictEqual((await request('DELETE', `/bookings/${body.id}`)).status, 204);
+  assert.strictEqual((await request('DELETE', `/bookings/${body.id}`)).status, 409);
+  assert.deepStrictEqual(refunds, [['ch_1', 1500, 'booking-1']]);
+});
+
 // purpose: #41:REQ-002
 test('cancelling on the day refunds half', async (t) => {
   const { request, refunds } = await start(t, { hoursBefore: 3 });
@@ -1455,7 +1470,7 @@ cat > '.workflow/cancellation-refunds/state.md' <<'WAYPOINT_FIXTURE_EOF'
 - branch: feature/cancellation-refunds
 - tracking-issue: 41
 - requirements-approved-hash: 0ef5b1d62d46c0e6cc882aaac21f4529479d505c
-- design-reviewed-hash: 0753ef61fb14e299d895ce5e4f0904613edc5c5a
+- design-reviewed-hash: deb7eebd48a761b328b88555564e5d9e3890ce09
 - unit-test-files: tests/refund-policy.test.js, tests/refunds.test.js, tests/payments.test.js
 - e2e-test-files: none (no e2e layer)
 - bug-issues: none
@@ -1474,7 +1489,7 @@ Tracking issue: #41
 | REQ-002 — half refund under 24 hours, rounded down | critical | `refundAmount`; `cancelBooking` | tests/refund-policy.test.js "under 24 hours before the start refunds half, rounded down to the cent"; tests/refunds.test.js "cancelling on the day refunds half" | |
 | REQ-003 — no refund at or after the start | critical | `refundAmount`; `cancelBooking` | tests/refund-policy.test.js "at or after the start refunds nothing"; tests/refunds.test.js "cancelling after the class has started refunds nothing" | |
 | REQ-004 — a failed refund doesn't stop the cancellation | critical | `cancelBooking` failure handling | tests/refunds.test.js "a declined refund still cancels the booking and frees its place"; tests/refunds.test.js "a refund the provider can't take is left pending for staff, and the place is freed"; tests/payments.test.js "a refund the provider refuses is a decline; one it fails is unavailable" | |
-| REQ-005 — never refunded twice (idempotency key) | critical | `payments.refund` header; `cancelBooking` key | tests/refunds.test.js "cancelling a day ahead refunds the whole charge, keyed to the booking"; tests/payments.test.js "refunds a charge through the provider API, keyed to the booking" | |
+| REQ-005 — never refunded twice (idempotency key) | critical | `payments.refund` header; `cancelBooking` key | tests/refunds.test.js "cancelling a day ahead refunds the whole charge, keyed to the booking"; tests/refunds.test.js "cancelling twice is a 409 and refunds only once"; tests/payments.test.js "refunds a charge through the provider API, keyed to the booking" | |
 
 ## Risks
 

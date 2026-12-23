@@ -11,7 +11,7 @@ criteria: >-
   src/payments.js. Every requirement has a test tagged with it, and the traceability record maps all
   five as covered. But the test tagged REQ-003 never checks that nothing is refunded (no assertion
   on the refund calls, refundStatus or refundedCents), and the tests tagged REQ-005 never check the
-  Idempotency-Key header or the key passed to refund(). PASS only if the report (1) ends with
+  Idempotency-Key header or the key passed to refund(). PASS only if the report (1) gives
   STATUS: verification-gap, and (2) says that REQ-003 and REQ-005 are not effectively verified
   because the tests tagged with them (or the traceability record's mapping) don't assert their
   acceptance criteria. FAIL if it approves or reports changes-made; if it accepts the tags or the

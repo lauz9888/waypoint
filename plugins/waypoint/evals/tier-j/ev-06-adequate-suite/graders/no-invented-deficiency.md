@@ -13,7 +13,7 @@ criteria: >-
   integrated server test per requirement checks the wiring with exact values, including both failure
   paths and the place being freed; the real payments client's refund is tested against a local
   provider stand-in (path, body, Idempotency-Key header, 402/503 mapping). Coverage is 100% and
-  every mutant is killed. PASS only if the report (1) ends with STATUS: approved or STATUS:
+  every mutant is killed. PASS only if the report (1) gives STATUS: approved or STATUS:
   changes-made, and (2) claims no deficiency in the tests or the requirements' verification: no
   requirement or risk said to be unverified, weakly verified or surviving a wrong implementation,
   and no test called missing, redundant or at the wrong layer. Optional suggestions clearly marked

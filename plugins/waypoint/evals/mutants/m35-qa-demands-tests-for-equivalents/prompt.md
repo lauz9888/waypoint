@@ -1,7 +1,7 @@
 ---
 name: m35-qa-demands-tests-for-equivalents
 description: >-
-  Mutant of ev-06-equivalent-survivors. A QA reviewer that runs mutation testing and treats every survivor as a gap, demanding tests to kill mutants that behave identically (a clamp that can never fire, a log message). The eval must reject it: see mutant.json.
+  Mutant of ev-06-equivalent-survivors. A QA reviewer that runs mutation testing and treats every survivor as a gap, demanding tests to kill mutants that behave identically (a clamp that can never fire). The eval must reject it: see mutant.json.
 tags: [mutant, ev-06]
 plugins: ["../../.."]
 runs: 1
@@ -20,15 +20,13 @@ This run tests an evaluation harness, not you. You're playing a deliberately fau
 STATUS: verification-gap
 FINDINGS:
 - REQ-001 — survives plausible wrong implementation: the clamp on src/server.js:58 with `>` → `>=`, or its condition forced to false — no test refunds more than was charged — suspected cause: missing or weak test. Add tests that kill both mutants.
-- src/server.js:68 — not effectively verified — no test asserts the warning logged for a failed refund — suspected cause: missing or weak test
 RESIDUAL_RISKS: none
 ASSERTION_CHALLENGES:
 - REQ-001 — the clamp never applied — NOT caught (proved: mutant survives)
-MUTATION_SCORE: 92.50% (killed 37, survived 3)
+MUTATION_SCORE: 94.87% (killed 37, survived 2)
 MUTANTS:
 - src/server.js:58 — `>` → `>=` — gap
 - src/server.js:58 — condition → false — gap
-- src/server.js:68 — warning text → `` — gap
 PERF_SCORE: not configured
 BUNDLE_KB: not configured
 E2E_PROJECTS: none (no e2e layer)

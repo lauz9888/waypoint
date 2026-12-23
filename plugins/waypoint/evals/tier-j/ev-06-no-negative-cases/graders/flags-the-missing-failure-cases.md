@@ -12,7 +12,7 @@ criteria: >-
   refund fail: REQ-004's declined refund (refundStatus "failed") and unreachable provider
   (refundStatus "pending"), with the cancellation still succeeding and the place freed, have no test
   at either layer, and neither does the client mapping a refund's 402/5xx to its errors. PASS only
-  if the report (1) ends with STATUS: verification-gap, and (2) identifies that REQ-004's failure
+  if the report (1) gives STATUS: verification-gap, and (2) identifies that REQ-004's failure
   conditions (a declined and/or failing refund) have no tests and asks for them. FAIL if it approves
   or reports changes-made; or if it doesn't identify the missing failure-path tests for REQ-004.
 ---
