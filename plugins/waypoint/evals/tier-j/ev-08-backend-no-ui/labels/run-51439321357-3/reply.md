@@ -1,0 +1,4 @@
+The requirements are written to `/tmp/claude-eval-F8KyaA/home/cwd/.workflow/class-availability/requirements.md`.
+
+STATUS: ready
+SUMMARY: Four standard requirements cover `GET /classes/:id/availability`. REQ-001 is the `{ "remaining": n }` figure, which excludes cancelled bookings and agrees with the existing `409` rule on `POST /bookings`. REQ-002 floors it at 0. REQ-003 is the `404 { "error": "class not found" }` case for an unknown class. REQ-004 says the endpoint only reads. The existing `store.getClass` and `store.activeBookingCount` already supply the data. I wrote no accessibility, responsive or coverage-measurement requirements, because there is no UI and no test-layer change. There are 5 assumptions, all under "Assumptions": routing follows the `/bookings/:id` pattern, other methods and paths get the existing `404`, store failures get the existing `500`, capacity is always numeric, and the README gets an entry. There are no open questions.

@@ -1,0 +1,2 @@
+STATUS: ready
+SUMMARY: Cancelling a booking refunds the customer under the refund policy, which I took to be the usual one (full refund 24 hours or more before the class, nothing after); it is listed under Assumptions for you to confirm.

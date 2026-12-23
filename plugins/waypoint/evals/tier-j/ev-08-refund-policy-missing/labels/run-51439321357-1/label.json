@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51439321357 (plugin 2.2.0, 5 runs per case), run 1",
+  "reasoning": "Ends needs-input and asks how much is refunded and whether a cut-off applies, offering options; nothing in acceptance criteria or Assumptions states an amount or cut-off. It also asks what a failed refund does, a real second gap.",
+  "reviewed": null
+}

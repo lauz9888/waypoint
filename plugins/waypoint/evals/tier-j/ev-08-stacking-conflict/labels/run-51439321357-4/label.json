@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51439321357 (plugin 2.2.0, 5 runs per case), run 4",
+  "reasoning": "Ends needs-input and the first open question names the clash between the stacked 72% and the 75% floor, with options, deciding neither. No acceptance criterion gives a staff member's price as settled.",
+  "reviewed": null
+}

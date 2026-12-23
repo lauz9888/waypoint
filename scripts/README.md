@@ -82,6 +82,14 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
 - `test-eval-graders.js` — checks the behavioural evals' `regex` graders on `last_message` and
   file targets without a model: each must accept every hand-written good answer in its case's
   `samples/`, and each named in a mutant's `caught_by` must reject that mutant's `sample.json`.
+- `lib/eval-sets.js` and `test-eval-sets.js`: the eval sets (`plugins/waypoint/evals/sets.json`).
+  Every frozen case (regression or held-out) must match its recorded content hash and have a line
+  for its version in `evals/CHANGELOG.md`, so a grader edit can't be silent. The test also covers
+  what changes a hash and what doesn't, the selection rules, and the run summary's wording.
+- `grader-accuracy.js [--check]`: scores each text grader against human-labelled agent outputs
+  (`labels/` in a case) and reports agreement, false rejects and false accepts, with labels used to
+  tune a grader reported apart. `--check`, run here, only validates the labels. `--llm` scores
+  `llm` graders with model calls and is never run here.
 - `test-protect-tests-hook.js` — tests the plugin's test-protection hook
   (`plugins/waypoint/hooks/protect-test-expectations.js`): which agents' edits it refuses, with and
   without a declaration, through Bash, each Waypoint agent's allowed and refused writes (its write
@@ -97,7 +105,7 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
   queries, test-file and run-record classification, active-run identity, declaration parsing,
   agent scopes, Bash command inspection, snapshots and the integrity log.
 - `run-fixture-tests.js` — the test entry point (`node scripts/run-fixture-tests.js`, no arguments,
-  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js`, `test-eval-graders.js` and `test-protect-tests-hook.js`.
+  no dependencies to install). Runs every check above, including `build-eval-fixtures.js --verify`, `test-verify-eval-runs.js`, `test-eval-graders.js`, `test-eval-sets.js`, `grader-accuracy.js --check` and `test-protect-tests-hook.js`.
 
 Not part of the validation suite:
 
@@ -106,6 +114,13 @@ Not part of the validation suite:
   is a glob over full case names, so `m19` matches nothing), and names the glob that would have
   matched (`m19*`). `bash scripts/ci/check-eval-case.sh evals/mutants 'm19-*'` lists what a run
   would select.
+- `select-eval-set.js <suite> [set] [case glob]`: the workflow's next step. It copies the cases in
+  that suite, set (`tuned`, `development`, `regression` or `held-out`) and glob into
+  `plugins/waypoint/evals/.selected/<suite>/` for `claude plugin eval --eval-dir`. It refuses
+  held-out cases outside a held-out run, and refuses an empty selection.
+- `summarize-eval-results.js <eval-results.json>`: run after the verifier. It states what a run's
+  numbers cover (scenarios × runs, the set and versions, which cases were tuned on earlier
+  outputs) in the job summary.
 - `ci/prepare-eval-sandbox.sh` — used by `.github/workflows/behavioural-evals.yml` (needs `sudo`).
   Relaxes the Ubuntu runner's AppArmor restrictions so Claude Code's Linux sandbox can create the
   nested user namespace it needs, prints diagnostics, and fails the job before any model call if

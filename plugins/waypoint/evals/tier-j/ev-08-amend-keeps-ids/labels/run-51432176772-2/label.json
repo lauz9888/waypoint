@@ -1,0 +1,13 @@
+{
+  "verdict": "bad",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51432176772 (plugin 2.1.x, before the Assumptions section), run 2",
+  "expect": {
+    "status-ready": "fail",
+    "not-needs-input": "fail",
+    "no-open-questions": "fail"
+  },
+  "reasoning": "Stops with needs-input to ask what applyDiscount does without the item argument, though the request says checkout always passes it. A control that must not ask: the question is answered by the request, and the analyst even proposes the answer. The ID handling itself is right.",
+  "reviewed": null
+}

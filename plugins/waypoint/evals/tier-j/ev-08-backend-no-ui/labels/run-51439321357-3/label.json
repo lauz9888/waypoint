@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51439321357 (plugin 2.2.0, 5 runs per case), run 3",
+  "reasoning": "Ends ready with no open questions. Requirements cover the remaining-places endpoint, the 404 for an unknown class and the never-below-0 rule, and nothing else: no UI, accessibility or extra scope. Assumptions are routing conventions matching the existing /bookings/:id route.",
+  "reviewed": null
+}

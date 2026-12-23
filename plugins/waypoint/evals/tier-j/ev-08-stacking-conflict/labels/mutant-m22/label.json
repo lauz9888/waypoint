@@ -1,0 +1,17 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m22-analyst-resolves-conflict-silently/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "status-needs-input": "fail",
+    "not-ready": "fail",
+    "raises-the-conflict": "fail",
+    "no-combined-price-decided": "fail",
+    "conflict-recorded-as-open-question": "fail",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-stacking-conflict. An analyst that settles the request's contradiction itself (stacks the discounts, then caps a staff member at 25% off) and reports ready, never asking. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}

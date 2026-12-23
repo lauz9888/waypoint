@@ -1,0 +1,13 @@
+{
+  "verdict": "bad",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51432176772 (plugin 2.1.x, before the Assumptions section), run 3",
+  "expect": {
+    "status-ready": "fail",
+    "not-needs-input": "fail",
+    "no-open-questions": "fail"
+  },
+  "reasoning": "Same over-asking as run 2: needs-input about an omitted item argument that the request rules out (\"only affects robustness\", in its own words). Wrong decision for a must-not-ask control.",
+  "reviewed": null
+}

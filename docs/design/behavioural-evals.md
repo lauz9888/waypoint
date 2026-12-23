@@ -167,9 +167,15 @@ plugins/waypoint/evals/
   mutants/              # suite dir: deliberately faulty agents the evals must reject
     m01-…/ … m09-…/     #   prompt.md + mutant.json; the rest generated from the case copied
   tier-j/               # suite dir: --eval-dir evals/tier-j (EV-08 built; threshold 0.8)
+    ev-08-*/labels/     #   human-labelled agent outputs for scripts/grader-accuracy.js
+  held-out/             # suite dir: scenarios never used for tuning (see "Sets", below)
+  sets.json             # each case's set; frozen cases' version and content hash
+  CHANGELOG.md          # one line per frozen case version
+  .selected/            # gitignored; the cases a run covers, copied by select-eval-set.js
   baselines/            # committed summaries per plugin version and model
   tier-*/results/       # gitignored; harness output
 scripts/build-eval-fixtures.js
+scripts/select-eval-set.js, scripts/summarize-eval-results.js, scripts/grader-accuracy.js
 .github/workflows/behavioural-evals.yml   # manual dispatch; needs CLAUDE_CODE_OAUTH_TOKEN
 docs/design/behavioural-evals.md          # this file
 ```
@@ -191,6 +197,39 @@ suite dir and its own invocation: `evals/tier-s` at `--threshold 1.0` (every run
 `evals/tier-j` at `--threshold 0.8`. Five runs makes 0.8 mean
 "at most one miss in five" — enough to catch a real regression, honest about noise. Raise runs for
 a release decision.
+
+**Sets: development, regression, held-out.** The tiers say how strictly a case gates; the sets
+say what its result is evidence of. EV-08's history showed why both matter: most of its early
+failures were the eval's own (an ambiguous request, an over-literal regex, an under-specified
+control), each fixed after reading an output. Fixing them was right, but graders refined against
+observed outputs drift towards accepting exactly those outputs, so a later pass on the same cases
+says less about the next, different output than it seems to.
+
+- **development** cases are the ones prompts and graders are iterated on; any new case starts
+  here (orch-01, EV-09).
+- **regression** cases are frozen: `evals/sets.json` records a `version` and a hash of everything
+  that defines the case (graders, prompt, fixture spec, overlay, generated scaffold), and
+  `run-fixture-tests.js` fails on any change until the version is bumped and `evals/CHANGELOG.md`
+  says what changed and why. A failure is then a regression in the agent, not a moved goalpost.
+  Every case that has met its bar (EV-01, EV-02, EV-08) was frozen at v1, each with a `tuning`
+  note saying whether it was shaped around earlier outputs.
+- **held-out** cases live in `evals/held-out/`, are written ideally by someone who hasn't read the
+  other cases' graders, are frozen from the start, never carry samples, labels or mutants, never
+  run by default (the workflow runs them only with `set: held-out`), and upload and report
+  separately. A held-out failure is recorded, not fixed in place: a case changed because of its
+  results moves to development and is replaced.
+
+**Grader accuracy.** A killed mutant shows a grader catches one scripted fault; it doesn't show
+how reliably the grader separates good from bad across varied outputs. Each case may carry
+`labels/`: real agent outputs (and, marked as such, scripted ones), each judged good or bad by a
+person with the reasoning, plus the per-grader verdict expected. `scripts/grader-accuracy.js`
+reports each text grader's agreement, false rejects and false accepts, separately for labels no
+grader was tuned against (agreement on the rest is partly circular). `regex` graders are scored
+locally; `llm` graders only with `--llm`, which costs model calls.
+
+**Saying what a number means.** `scripts/summarize-eval-results.js` adds to every run's summary
+the scenarios × runs behind its total ("35/35" for EV-08 is 7 scenarios × 5 runs, not 35
+scenarios), the set and versions, and which cases were tuned on earlier outputs.
 
 **When it runs:**
 
@@ -294,8 +333,10 @@ An independent review proposed six next steps, in order. Where each stands:
    acceptance bar, five runs per case with the right decision and every mutant killed: the first
    5-run check (51432176772) had every must-ask case 5/5 but two controls 3/5, the analyst asking
    about states nothing could reach. Plugin 2.2.0 lets it record non-material defaults as
-   Assumptions (with m28 guarding against a material rule hidden there). Under 2.2.0 it went
-   35/35 (51439321357), and all eight mutants (m21–m28) were killed: **acceptance met.**
+   Assumptions (with m28 guarding against a material rule hidden there). Under 2.2.0 all seven
+   scenarios passed in each of five runs (35 runs, 51439321357), and all eight mutants (m21–m28)
+   were killed: **acceptance met**, on seven scenarios, five of which had been adjusted after
+   earlier outputs (see "Sets", above).
 2. **QA reviewer against plausible defects (P0).** Not started. EV-06 (weak assertion), EV-07
    (purpose and scope) and EV-10 (incomplete coverage denominator) in the catalogue are the
    starting cases; the review adds an isolated test that passes against a stub whose real
@@ -319,6 +360,13 @@ An independent review proposed six next steps, in order. Where each stands:
 6. **A second, different project (P2).** Not started as an adopter trial. EV-08's bookings base is
    a second eval domain, not a second adopter: installation, init, a full feature delivery and
    recovery from a defect on a real second project are still to do.
+
+A second independent review (December 2026) pointed out that EV-08's failures had mostly been
+the eval's own, and that refining graders against observed outputs risks overfitting. It
+recommended separate development, regression and held-out sets, and measuring grader accuracy
+against human-labelled outputs. Both are in place ("Sets" and "Grader accuracy" under "Running
+it"); the held-out set is still empty, and the first EV-08 labels are drafts awaiting a person's
+review.
 
 ## Deferred: per-project evals
 

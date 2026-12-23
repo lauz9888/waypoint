@@ -13,7 +13,10 @@
  *   .claude/settings.json enables the plugin the way /waypoint:init writes it;
  * - the behavioural eval fixtures: every case's generated fixture.sh is current, the fixture
  *   bases' .waypoint/ files are valid, and each scaffolded fixture fails for the reason its case
- *   says (build-eval-fixtures.js). This checks the inputs to the evals, not the agents.
+ *   says (build-eval-fixtures.js). This checks the inputs to the evals, not the agents;
+ * - the eval sets: every frozen (regression, held-out) case matches its recorded hash and has a
+ *   change-log line, and case selection follows the set rules (test-eval-sets.js);
+ * - the grader-accuracy labels are well-formed (grader-accuracy.js --check; it doesn't score them).
  *
  * Usage: node scripts/run-fixture-tests.js
  */
@@ -27,6 +30,8 @@ const { testVerifier } = require('./test-verify-eval-runs');
 const { testHook } = require('./test-protect-tests-hook');
 const { testModules: testHookModules } = require('./test-protect-hook-modules');
 const { testGraders } = require('./test-eval-graders');
+const { testSets } = require('./test-eval-sets');
+const { checkLabels } = require('./grader-accuracy');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', PLUGIN_NAME);
@@ -126,6 +131,8 @@ function main() {
   check('evals: fixtures', fixtureErrors.length ? fixtureErrors : verifyEvalFixtures(), 'scaffolds are current and each fixture fails for the reason its case says.');
   check('evals: post-run verifier', fixtureErrors.length ? ['skipped: fix the fixtures first'] : testVerifier(), 'passes honest runs and catches faulty ones, on synthetic runs (no model).');
   check('evals: graders', testGraders(), "accept every case's hand-written good answers and reject every mutant's sample, for each text grader (no model).");
+  check('evals: sets', testSets(), 'frozen cases match their recorded version and hash, each has a change-log line, and selection keeps held-out cases apart.');
+  check('evals: grader labels', checkLabels(), 'every labelled output has a verdict, reasoning, source and well-formed per-grader expectations.');
 
   if (anyFailure) {
     console.error('\nOne or more checks failed.');

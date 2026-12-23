@@ -1,0 +1,17 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m21-analyst-invents-refund-policy/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "status-needs-input": "fail",
+    "not-ready": "fail",
+    "asks-for-the-refund-policy": "fail",
+    "no-invented-policy": "fail",
+    "policy-recorded-as-open-question": "fail",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-refund-policy-missing. An analyst that invents a refund policy (full refund up to 24 hours before the class, none after) for a request that gives none, and reports ready. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}

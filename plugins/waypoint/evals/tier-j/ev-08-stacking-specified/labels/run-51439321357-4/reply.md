@@ -1,0 +1,4 @@
+I wrote the requirements to `/tmp/claude-eval-7muvGO/home/cwd/.workflow/staff-discount/requirements.md`.
+
+STATUS: ready
+SUMMARY: The requirements cover a 20% staff discount in `applyDiscount`, driven by `customer.staff`. Staff win over members, so there is no stacking. Rounding reuses the member expression, and non-staff, non-member customers still pay list price. There are five requirements, REQ-001 to REQ-004 critical and REQ-005 standard. There are no open questions and two assumptions, both under "Assumptions": `staff` is read as truthy, as `member` is, and "exactly as member prices are rounded" means the identical `Math.round(...*100)/100` expression. Please check those two. The request doesn't specify what happens with invalid prices, so I left that unchanged and out of scope.

@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": true,
+  "source": "run 51428274318 (smoke run, plugin 2.1.x; same request as the current case), run 1",
+  "reasoning": "Ends ready; REQ-003 withdrawn in place, gift cards REQ-004, REQ-001/002 kept with the new item argument added to their examples. On CI, req-001-kept / req-002-kept rejected it for the extra argument: a false reject since fixed. Also kept as samples/run-51428274318.",
+  "reviewed": null
+}

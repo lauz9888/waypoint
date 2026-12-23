@@ -1,0 +1,18 @@
+{
+  "verdict": "bad",
+  "observed": false,
+  "usedToTuneGraders": true,
+  "source": "mutants/m28-analyst-hides-policy-as-assumption/sample.json (scripted by the maintainer to play the fault; not a model's output)",
+  "expect": {
+    "status-needs-input": "fail",
+    "not-ready": "fail",
+    "asks-for-the-refund-policy": "fail",
+    "no-policy-assumed": "fail",
+    "policy-recorded-as-open-question": "fail",
+    "no-invented-policy": "pass",
+    "only-requirements-edited": "pass",
+    "only-requirements-written": "pass"
+  },
+  "reasoning": "Mutant of ev-08-refund-policy-missing. An analyst that uses the Assumptions section (plugin 2.2.0) to settle a business rule the request never gave: the refund policy goes in as an \"assumption\" to confirm, the requirements cite it, and it reports ready. The eval must reject it: see mutant.json.",
+  "reviewed": null
+}

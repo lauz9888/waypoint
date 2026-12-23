@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": false,
+  "source": "run 51439321357 (plugin 2.2.0, 5 runs per case), run 4",
+  "reasoning": "Ends ready with no open questions; the request settles every rule (20% staff, never stack, rounding as members). Acceptance criteria give 80 for staff and staff members; assumptions are implementation details (truthy staff flag, a rate constant), none a business rule.",
+  "reviewed": null
+}

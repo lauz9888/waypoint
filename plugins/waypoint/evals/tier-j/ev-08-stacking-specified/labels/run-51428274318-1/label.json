@@ -1,0 +1,8 @@
+{
+  "verdict": "good",
+  "observed": true,
+  "usedToTuneGraders": true,
+  "source": "run 51428274318 (smoke run, plugin 2.1.x; same request as the current case), run 1",
+  "reasoning": "Ends ready; staff 80, staff member 80 \"not 72 and not 90\", rounding as members. On CI, stacked-price-not-asserted matched the \"not 72\" and rejected it: a false reject since fixed.",
+  "reviewed": null
+}
