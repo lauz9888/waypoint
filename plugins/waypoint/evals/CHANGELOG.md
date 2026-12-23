@@ -38,3 +38,13 @@ seeing an agent's output (from the README's run history; details in `sets.json`'
 - `tier-j/ev-08-refund-failure-unspecified` v1: frozen.
 - `tier-j/ev-08-refund-fully-specified` v1: frozen. Tuned.
 - `tier-j/ev-08-backend-no-ui` v1: frozen. Tuned.
+
+## 2026-12-23: first held-out cases (requirements-analyst), on a new base `fixtures/library/`
+
+Written from the analyst's contract alone, without reading the development, regression or mutant
+cases, their samples or any results; each case's `NOTES.md` lists exactly what its author read.
+None has been run.
+
+- `held-out/ra-item-holds` v1: added. Holds on loaned items, with the keep period, renewal-while-held and several-holders rules left open: must ask.
+- `held-out/ra-dvd-loan-period` v1: added. The DVD loan period goes to 14 days, fully specified, no UI: must report ready without asking.
+- `held-out/ra-kiosk-loans` v1: added. Kiosk loans have "the same loan periods" yet kiosk books are due after 14 days (desk: 21): must ask which, and add no kiosk UI requirements.

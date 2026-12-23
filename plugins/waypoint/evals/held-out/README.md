@@ -2,7 +2,8 @@
 
 A suite dir (`--eval-dir evals/held-out`) for scenarios that are **never used to tune prompts or
 graders**. They exist to measure whether the agents' behaviour generalises beyond the cases their
-prompts and graders were iterated on. Empty until the first cases are written.
+prompts and graders were iterated on. The first three (`ra-*`,
+requirements-analyst, on `../fixtures/library/`) were added on 2026-12-23 and haven't been run yet.
 
 ## How a case stays held out
 

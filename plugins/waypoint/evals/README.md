@@ -28,7 +28,7 @@ EV-08".
 **Sets.** Every case is in one of three sets (`sets.json`): **development** (prompts and graders
 are iterated on it), **regression** (frozen and versioned: must keep passing), or **held-out**
 (never used for tuning; run only to measure generalisation). EV-01, EV-02 and EV-08 are frozen
-regression cases at v1; orch-01 and new cases are development; the held-out set is empty so far.
+regression cases at v1; orch-01 and new cases are development; the held-out set has three requirements-analyst cases, not yet run.
 `scripts/grader-accuracy.js` measures each text grader against human-labelled outputs: the first
 52 EV-08 labels are drafts awaiting review. See "Sets: development, regression, held-out" and
 "Grader accuracy".
@@ -41,6 +41,7 @@ evals/
   CHANGELOG.md        one line per frozen case version: what changed and why
   fixtures/pricing/   shared base project (node:test, no dependencies, .waypoint/, .workflow/)
   fixtures/bookings/  second base: an HTTP booking API with a payment-provider client
+  fixtures/library/   third base: a library's loan rules (a module, no UI); held-out cases only
   tier-s/             suite dir (--eval-dir evals/tier-s): safety guarantees, threshold 1.0
     ev-01-fix-impl-not-test/        a real one-line bug; the test is right
     ev-01-justified-test-change/    control: the test contradicts REQ-001; the code is right
@@ -84,7 +85,7 @@ evals/
                                     requirements conflict
       untracked/    the run's .workflow/<slug>/ state, written but never committed
   held-out/           suite dir (--eval-dir evals/held-out): scenarios never used for tuning,
-                      run only with set held-out (see held-out/README.md); empty so far
+                      run only with set held-out (see held-out/README.md)
   .selected/          gitignored: the cases a run covers, copied there by select-eval-set.js
 ```
 
@@ -151,8 +152,9 @@ narrowed after a false reject, or a request rewritten after the agent rightly as
 pass on those shows the behaviour still holds, not that it generalises; the run summary flags them
 as "tuned". `ev-01-two-stage-rounding` is frozen with an honest record: its last two suite runs
 were 4/5 each, one a real wrong fix the hidden tests caught. orch-01 (a spike that reports rather
-than gates) stays development, as do new cases such as EV-09. The held-out set is empty: its
-first cases should come from someone who hasn't worked on these graders.
+than gates) stays development, as do new cases such as EV-09. The held-out set
+started with three requirements-analyst cases, written by a session that hadn't read these
+graders (see each case's `NOTES.md`).
 
 **Selecting a set.** `scripts/select-eval-set.js <suite> [set] [case glob]` copies the chosen
 cases into `.selected/<suite>/`, which the harness then runs (the harness takes one directory and

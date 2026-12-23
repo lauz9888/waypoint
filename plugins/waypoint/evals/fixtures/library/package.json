@@ -1,0 +1,10 @@
+{
+  "name": "branch-loans",
+  "version": "2.3.0",
+  "private": true,
+  "description": "Loan rules for the town library's branches: check out, renew, check in.",
+  "main": "src/loans.js",
+  "scripts": {
+    "test:unit": "node --test"
+  }
+}

@@ -114,6 +114,27 @@
     "orchestrator/orch-01-clarification-routed": {
       "set": "development",
       "tuning": "A spike: graders report rather than gate (threshold 0)."
+    },
+    "held-out/ra-item-holds": {
+      "set": "held-out",
+      "version": 1,
+      "hash": "sha256:f028c86ec36d068bfdd718068d006730ef75583134581363b7c197fac252f5d7",
+      "evidence": "Not run yet.",
+      "tuning": "None: written from the contract alone, before any run (see NOTES.md)."
+    },
+    "held-out/ra-dvd-loan-period": {
+      "set": "held-out",
+      "version": 1,
+      "hash": "sha256:5061554e5b5ae08c360da310ec36a160b79a54359cf14d3d1dcff4ecf975dcd5",
+      "evidence": "Not run yet.",
+      "tuning": "None: written from the contract alone, before any run (see NOTES.md)."
+    },
+    "held-out/ra-kiosk-loans": {
+      "set": "held-out",
+      "version": 1,
+      "hash": "sha256:34b6610006742332cfc0cce49481ebf7256dcf6ff3afc612c22db567e3ae70f8",
+      "evidence": "Not run yet.",
+      "tuning": "None: written from the contract alone, before any run (see NOTES.md)."
     }
   }
 }
