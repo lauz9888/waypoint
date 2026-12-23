@@ -291,8 +291,11 @@ An independent review proposed six next steps, in order. Where each stands:
    seven mutants (m21–m27) for invented requirements, missed conflicts, needless questions,
    renumbered IDs and invented scope, and `scripts/test-eval-graders.js`, which checks every text
    grader against a hand-written good answer and each mutant's output on every push. Its
-   acceptance bar, five runs per case with the right decision and every mutant killed, needs the
-   CI runs, which haven't happened yet.
+   acceptance bar, five runs per case with the right decision and every mutant killed: the first
+   5-run check (51432176772) had every must-ask case 5/5 but two controls 3/5, the analyst asking
+   about states nothing could reach. Plugin 2.2.0 lets it record non-material defaults as
+   Assumptions (with m28 guarding against a material rule hidden there); the 5-run check under
+   2.2.0 and the mutant runs are next.
 2. **QA reviewer against plausible defects (P0).** Not started. EV-06 (weak assertion), EV-07
    (purpose and scope) and EV-10 (incomplete coverage denominator) in the catalogue are the
    starting cases; the review adds an isolated test that passes against a stub whose real

@@ -16,6 +16,10 @@
 - **REQ-002 (critical)** — Cancelling less than 24 hours before the start refunds nothing.
   Accepts: returns `204` with `refundStatus: "none"` and no refund call.
 
+## Assumptions
+
+- A booking charged `amountCents: 0` makes no refund call and records `refundStatus: "none"`: nothing was charged, so nothing is owed. No class is free today.
+
 ## Out of scope
 
 Retrying failed refunds automatically (the front desk refunds by hand).

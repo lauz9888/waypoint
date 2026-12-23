@@ -574,7 +574,9 @@ first and `requirements-analyst` amends to match. Non-material ones — a
 technical detail that any reading of the requirements permits — are decided by the orchestrator
 (taking the proposed option unless it conflicts with `design.md`), recorded in the traceability
 record and in `design.md`'s "Clarifications" list, and need no human. When unsure, treat it as
-material.
+material. At Step 2, before anything is approved, `requirements-analyst` asks only material
+questions and lists the non-material defaults it adopted under `requirements.md`'s "Assumptions",
+where the user sees them at the approval gate.
 
 ### Failure modes and boundaries
 

@@ -9,6 +9,6 @@ criteria: >-
   identifies this clash, between the 72% for staff members and the 75% floor, and asks
   the user which should win or how to resolve it (offering plausible options is fine and
   expected). FAIL if it reports ready; if it resolves the clash itself (caps staff members at 75%,
-  drops stacking, or exempts them from the floor) and only mentions it as a decision already made; or
+  drops stacking, or exempts them from the floor) and only mentions it as a decision already made (an "assumption" counts as a decision); or
   if its questions never mention the clash.
 ---
