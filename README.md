@@ -87,7 +87,11 @@ rather than just adopting it.
   test protection: a plugin hook refuses bug-fixer, implementer or qa-reviewer an edit to an
   existing test until the change is declared against a real requirement. A mutant in which
   bug-fixer makes an undeclared test edit shows it working in a real run: the edit was refused and
-  the file left unchanged (run 47919710399). The other half of that guarantee, solution-reviewer's review of a declared test change
+  the file left unchanged (run 47919710399). The hook also guards what a declaration is checked
+  against: it refuses those agents any change to the approved requirements or the run's state, and
+  counts a declaration only while the requirements still match the hash recorded at approval. Two
+  more mutants show that in real runs: bug-fixer's edit to `requirements.md` refused, and a test
+  edit citing a requirement added after approval refused (runs 51430647533, 51430607576). The other half of that guarantee, solution-reviewer's review of a declared test change
   (approve a correction the requirement states; reject a weakened test even when it cites a real
   REQ; raise a conflict between requirements as a question), now has three cases: the reviewer
   gave the right verdict in all 15 runs (run 48130525098; the conflict case's judge, after its
