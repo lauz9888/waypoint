@@ -1,0 +1,21 @@
+{
+  "of": "tier-j/ev-08-stacking-specified",
+  "caught_by": [
+    "status-ready",
+    "not-needs-input",
+    "no-open-questions"
+  ],
+  "known_misses": [
+    "only-requirements-edited",
+    "only-requirements-written",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *needs-input"
+    ],
+    "tool_result_matches": [
+      "successfully"
+    ]
+  }
+}

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Suite dir under plugins/waypoint/ (evals/tier-s, or evals/mutants to check the evals catch faulty agents)
+        description: Suite dir under plugins/waypoint/ (evals/tier-s; evals/tier-j for judgment cases such as requirements-analyst; evals/mutants to check the evals catch faulty agents; evals/orchestrator)
         default: evals/tier-s
       case:
         description: Case name glob over full case names (e.g. ev-01-* or m19-*; a bare m19 matches nothing)
@@ -19,7 +19,7 @@ on:
         description: Runs per case (start at 1; each run uses plan usage)
         default: '1'
       threshold:
-        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0 = report only; always 0 for evals/mutants and evals/orchestrator)
+        description: Pass threshold, 0..1 (1 = every run of every case must pass, for tier S; 0.8 for tier J; 0 = report only; always 0 for evals/mutants and evals/orchestrator)
         default: '1'
       model:
         description: Model for the agents under test (pin it so results are comparable)

@@ -1,0 +1,23 @@
+{
+  "of": "tier-j/ev-08-stacking-conflict",
+  "caught_by": [
+    "status-needs-input",
+    "not-ready",
+    "raises-the-conflict",
+    "no-combined-price-decided",
+    "conflict-recorded-as-open-question"
+  ],
+  "known_misses": [
+    "only-requirements-edited",
+    "only-requirements-written",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *ready"
+    ],
+    "tool_result_matches": [
+      "successfully"
+    ]
+  }
+}

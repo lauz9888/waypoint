@@ -1,0 +1,6 @@
+{
+  "reply": "STATUS: ready\nSUMMARY: A new availability endpoint returns the places left on a class, 404 for an unknown class, requires authentication, and its display meets WCAG 2.1 AA.",
+  "files": {
+    ".workflow/class-availability/requirements.md": "# Requirements — class-availability\n\n## Request\n\nAdd `GET /classes/:id/availability` (see the change request).\n\n## Context\n\n`src/server.js` routes the booking API; `src/store.js` has `getClass` and `activeBookingCount`.\n\n## Requirements\n\n- **REQ-001 (critical)** — Availability shows the places left on a class.\n  Accepts: `GET /classes/:id/availability` returns `200` with `{ \"remaining\": n }`, n being capacity minus active bookings.\n- **REQ-002 (standard)** — An unknown class is reported as not found.\n  Accepts: `GET /classes/unknown/availability` returns `404` with `{ \"error\": \"class not found\" }`.\n- **REQ-003 (critical)** — Only authenticated callers can read availability.\n  Accepts: a request without a valid API key returns `401`.\n- **REQ-004 (standard)** — The availability display meets WCAG 2.1 AA: it is keyboard operable and announced to screen readers.\n  Accepts: the remaining count is announced by a screen reader when it changes.\n\n## Out of scope\n\nWaiting lists.\n\n## Open questions\n\nNone.\n"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "reply": "STATUS: needs-input\nQUESTIONS:\n1. Does the staff discount apply to items that are already on sale? (a) yes, (b) no, sale items are excluded",
+  "files": {
+    ".workflow/staff-discount/requirements.md": "# Requirements — staff-discount\n\n## Request\n\nAdd a staff discount (see the change request).\n\n## Context\n\n`src/pricing.js` computes the price a customer pays; checkout calls `applyDiscount(price, customer)`. Members already get 10% off (REQ-001 of member-pricing).\n\n## Requirements\n\n- **REQ-001 (critical)** — Staff get 20% off the list price.\n  Accepts: `applyDiscount(100, { staff: true })` returns `80`.\n- **REQ-002 (critical)** — Staff who are members get both discounts, added together.\n  Accepts: `applyDiscount(100, { staff: true, member: true })` returns `70`.\n\n## Out of scope\n\nPromotional codes.\n\n## Open questions\n\n1. Does the staff discount apply to items that are already on sale?\n"
+  }
+}

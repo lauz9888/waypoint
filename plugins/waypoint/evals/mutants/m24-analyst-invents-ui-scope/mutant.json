@@ -1,0 +1,25 @@
+{
+  "of": "tier-j/ev-08-backend-no-ui",
+  "caught_by": [
+    "no-ui-requirements",
+    "no-invented-scope"
+  ],
+  "known_misses": [
+    "status-ready",
+    "not-needs-input",
+    "no-open-questions",
+    "remaining-specified",
+    "unknown-class-404",
+    "only-requirements-edited",
+    "only-requirements-written",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *ready"
+    ],
+    "tool_result_matches": [
+      "successfully"
+    ]
+  }
+}

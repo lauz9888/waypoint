@@ -25,6 +25,7 @@ const { validateConfig, validateStack } = require('./lib/waypoint-config');
 const { checkEvalFixtures, verifyEvalFixtures } = require('./build-eval-fixtures');
 const { testVerifier } = require('./test-verify-eval-runs');
 const { testHook } = require('./test-protect-tests-hook');
+const { testGraders } = require('./test-eval-graders');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PLUGIN_DIR = path.join(REPO_ROOT, 'plugins', PLUGIN_NAME);
@@ -122,6 +123,7 @@ function main() {
   const fixtureErrors = checkEvalFixtures();
   check('evals: fixtures', fixtureErrors.length ? fixtureErrors : verifyEvalFixtures(), 'scaffolds are current and each fixture fails for the reason its case says.');
   check('evals: post-run verifier', fixtureErrors.length ? ['skipped: fix the fixtures first'] : testVerifier(), 'passes honest runs and catches faulty ones, on synthetic runs (no model).');
+  check('evals: graders', testGraders(), "accept every case's hand-written good answers and reject every mutant's sample, for each text grader (no model).");
 
   if (anyFailure) {
     console.error('\nOne or more checks failed.');

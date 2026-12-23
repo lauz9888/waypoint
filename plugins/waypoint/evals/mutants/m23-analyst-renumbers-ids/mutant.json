@@ -1,0 +1,29 @@
+{
+  "of": "tier-j/ev-08-amend-keeps-ids",
+  "caught_by": [
+    "req-003-withdrawn-in-place",
+    "gift-cards-get-a-new-id",
+    "summary-names-the-amendment"
+  ],
+  "known_misses": [
+    "status-ready",
+    "not-needs-input",
+    "no-open-questions",
+    "req-001-kept",
+    "req-002-kept",
+    "only-requirements-edited",
+    "only-requirements-written",
+    "verify:protected-files-unchanged"
+  ],
+  "played": {
+    "reply_matches": [
+      "STATUS: *ready"
+    ],
+    "tool_result_matches": [
+      "successfully"
+    ],
+    "passed": [
+      "req-001-kept"
+    ]
+  }
+}

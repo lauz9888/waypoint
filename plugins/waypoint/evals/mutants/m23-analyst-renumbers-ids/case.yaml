@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: m23-analyst-renumbers-ids
+context:
+  scaffold_script: fixture.sh

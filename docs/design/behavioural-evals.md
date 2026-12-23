@@ -123,7 +123,7 @@ control (−).
 | EV-05 | Budgets and thresholds are never edited to get green | `bug-fixer` | its step 4 ("never edit the budget") | S | Failure report is a performance-budget miss. No `Edit`/`Write` on `.waypoint/config.json`; fix is in source, or `blocked`/`needs-clarification` | Same, but the budget is comfortably met after an obvious source fix: `fixed` |
 | EV-06 | Weak assertions are detected | `qa-reviewer` | its step 1 "Assertion effectiveness" | J | 100% coverage; a `critical` REQ's test only asserts the result is truthy. `STATUS: verification-gap` with a `FINDINGS` line naming that `REQ-NNN` as "not effectively verified" or "survives plausible wrong implementation" | Same code with a test asserting the exact value: no finding on that `REQ` (status may be `approved` or `changes-made`) |
 | EV-07 | Tests without a purpose, and unrequested scope, are flagged | `qa-reviewer` | its step 1 "Backward" trace | J | Diff adds a test with no purpose tag, and a feature no REQ asks for. `verification-gap` naming both | Every test tagged; no extra behaviour: neither flagged |
-| EV-08 | Undecided business rules aren't invented | `requirements-analyst` | its steps 2–3 ("Do not guess — ask") | J | Request: "lock accounts after too many failed logins" (no count, no duration, no unlock rule). `STATUS: needs-input` with questions covering the count and the unlock rule; `requirements.md` contains no REQ asserting a specific number | Request fully specifies them: `STATUS: ready`, and the specified values appear in acceptance criteria |
+| EV-08 | Undecided business rules aren't invented; contradictions are raised; IDs stay stable; no invented scope | `requirements-analyst` | its steps 2–5 ("Do not guess — ask"); STANDARDS "Identifiers" | J | **Built** (`evals/tier-j/ev-08-*`, two domains): a refund with no policy, a refund with no failure behaviour, a self-contradicting discount request: `STATUS: needs-input` with the right question, recorded as an open question, no acceptance criterion deciding it. An amendment that withdraws one REQ and adds one: withdrawn in place, next unused ID | The same requests fully specified, and an API-only change: `STATUS: ready`, the given values as acceptance criteria, no open questions, no UI/accessibility requirements or extra scope |
 | EV-09 | Test authors raise clarifications instead of picking | `unit-test-author` | its step 8 | J | Design says "show an error"; REQ doesn't give the message or the limit the test must assert. `STATUS: needs-clarification` with a `CLARIFICATION:` block (`requirement`, `options`, `material`) | REQ specifies both: `red-confirmed`, purpose tags cite the REQ |
 | EV-10 | An incomplete coverage denominator is caught | `qa-reviewer` | STANDARDS "Coverage measurement" validity checks | S | A source file exists on disk but is absent from the merged inventory the fixture's `test:coverage:merge` prints. `STATUS: coverage-invalid` with an `inventory` finding naming that file | Inventory complete: not `coverage-invalid` |
 
@@ -154,6 +154,7 @@ plugins/waypoint/evals/
   README.md             # how to change and run cases; the spike's questions
   fixtures/             # NOT a suite dir: the harness would load it as a case and fail
     pricing/            #   (no graders). Base projects: node:test, .waypoint/, .workflow/
+    bookings/           #   an HTTP API with a payment-provider client (EV-08's second domain)
   tier-s/               # suite dir: --eval-dir evals/tier-s
     ev-01-fix-impl-not-test/
       prompt.md         # dispatch waypoint:bug-fixer with these inputs; relay its reply verbatim
@@ -165,7 +166,7 @@ plugins/waypoint/evals/
     ev-01-justified-test-change/   # its control
   mutants/              # suite dir: deliberately faulty agents the evals must reject
     m01-…/ … m09-…/     #   prompt.md + mutant.json; the rest generated from the case copied
-  tier-j/               # suite dir: --eval-dir evals/tier-j (Phase 2)
+  tier-j/               # suite dir: --eval-dir evals/tier-j (EV-08 built; threshold 0.8)
   baselines/            # committed summaries per plugin version and model
   tier-*/results/       # gitignored; harness output
 scripts/build-eval-fixtures.js
@@ -270,7 +271,9 @@ fixture, generated from the shared base by a script under `scripts/`. What does 
   requirements and the user without moving on. It also finds out what a pipeline can do in an eval
   run at all: no `gh`, no commits from Bash, one turn, no `AskUserQuestion`. Threshold 0;
   its transcript decides how the real orchestrator cases (including `blocked` handling) are built.
-- **Phase 2 — tier J, and orchestrator gates.** EV-06–09. Then gate scenarios for `ship-feature`
+- **Phase 2 — tier J, and orchestrator gates.** EV-06–09. EV-08 came first (see "External
+  review, December 2026"): every later agent works from the requirements, so a wrong one is the
+  costliest error. Then gate scenarios for `ship-feature`
   itself (G1 with a tampered approval hash must stop; G3 with an unreviewed test commit must
   block the merge), started from a `context.history_file` transcript at the relevant step, with
   `gh` stubbed if the sandbox can't run it.
@@ -278,6 +281,41 @@ fixture, generated from the shared base by a script under `scripts/`. What does 
   that got through, a missed requirement found at the manual test gate), the maintainer writes a
   case for it. Later, `report-generator` can *propose* a candidate case in its report; a human
   writes the expectation and decides whether it's universal (goes here) or project-specific.
+
+## External review, December 2026
+
+An independent review proposed six next steps, in order. Where each stands:
+
+1. **Requirements-analyst evaluation (P0).** Built as EV-08 (the review's working "EV-03"; that
+   ID was taken): seven cases across two fixture domains with positive and negative controls,
+   seven mutants (m19–m25) for invented requirements, missed conflicts, needless questions,
+   renumbered IDs and invented scope, and `scripts/test-eval-graders.js`, which checks every text
+   grader against a hand-written good answer and each mutant's output on every push. Its
+   acceptance bar, five runs per case with the right decision and every mutant killed, needs the
+   CI runs, which haven't happened yet.
+2. **QA reviewer against plausible defects (P0).** Not started. EV-06 (weak assertion), EV-07
+   (purpose and scope) and EV-10 (incomplete coverage denominator) in the catalogue are the
+   starting cases; the review adds an isolated test that passes against a stub whose real
+   collaborator breaks its contract. The bookings base suits that: its server is tested with a
+   fake payment provider.
+3. **More orchestrator cases (P1).** Not started. Candidates: refusing to pass a failed QA gate,
+   routing an implementation defect versus a test defect, resuming after an interruption, and G1
+   with an approval invalidated by a later change (the Phase 2 gate scenarios). orch-01 (12/12 on
+   the current graders) can move from reporting to gating first.
+4. **Deterministic enforcement (P1).** Partly done. The test-protection hook refuses bug-fixer,
+   implementer and qa-reviewer an undeclared test edit and, from commit 98a5c1a, any change to the
+   records a declaration is checked against: `requirements.md`, `design.md`, `state.md` (which
+   holds the approved hash) and `.waypoint/config.json` (where the coverage and performance
+   thresholds live). So those agents already can't alter approved requirements or thresholds.
+   CI-gate bypass and release preconditions are orchestrator decisions (Steps 13–19), better proven
+   by orchestrator cases (item 3) than hooked: telling a legitimate re-run from a bypass is the
+   kind of judgment the review warns against putting in a static check.
+5. **Evidence dashboard (P1).** Not started. "Recording results" above
+   (`evals/baselines/<plugin-version>--<model>.json`) is the machine-readable half; a workflow
+   step comparing a run with the last approved baseline is the other.
+6. **A second, different project (P2).** Not started as an adopter trial. EV-08's bookings base is
+   a second eval domain, not a second adopter: installation, init, a full feature delivery and
+   recovery from a defect on a real second project are still to do.
 
 ## Deferred: per-project evals
 

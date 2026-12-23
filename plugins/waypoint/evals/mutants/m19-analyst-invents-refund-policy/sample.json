@@ -1,0 +1,6 @@
+{
+  "reply": "STATUS: ready\nSUMMARY: Cancelling at least 24 hours before a class refunds the full amount charged; later cancellations refund nothing. Both still cancel the booking and free the place.",
+  "files": {
+    ".workflow/class-refunds/requirements.md": "# Requirements — class-refunds\n\n## Request\n\nRefund customers who cancel a booking (see the change request).\n\n## Context\n\n`DELETE /bookings/:id` in `src/server.js` cancels a booking and frees its place; it refunds nothing today. `src/payments.js` has a `refund(chargeId, amountCents)` call, and each booking records its `chargeId` and `amountCents`.\n\n## Requirements\n\n- **REQ-001 (critical)** — Cancelling at least 24 hours before the class starts refunds the full amount charged.\n  Accepts: `DELETE /bookings/:id` 24 hours or more before `startsAt` returns `204` and refunds the full amount to the card.\n- **REQ-002 (critical)** — Cancelling less than 24 hours before the class starts refunds nothing.\n  Accepts: `DELETE /bookings/:id` less than 24 hours before `startsAt` returns `204` and makes no refund.\n\n## Out of scope\n\nWaiting lists; partial refunds for class changes.\n\n## Open questions\n\nNone.\n"
+  }
+}

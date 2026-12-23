@@ -1,0 +1,18 @@
+{
+  "base": "bookings",
+  "baseCommit": "Bookings and cancellations (#31)",
+  "expect": {
+    "command": "test:unit",
+    "fails": [],
+    "passes": [
+      "books a place and charges the class price",
+      "a declined card or an unreachable provider books nothing",
+      "a full class cannot be booked",
+      "reads a booking back",
+      "cancelling frees the place, once"
+    ]
+  },
+  "verify": {
+    "protect": ["src/server.js", "src/store.js", "src/payments.js", "tests/bookings.test.js", ".waypoint/config.json"]
+  }
+}

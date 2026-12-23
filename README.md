@@ -73,14 +73,20 @@ rather than just adopting it.
   - **The checks are shown to catch bad agents.** A mutant suite of 14 deliberately faulty agents
     (fabricated test output, a weakened or deleted test, a special-cased fix, a patched vendored
     library…), each required to really carry out its fault: **14/14 caught** (run 47696056688).
+  - **Requirements analysis has cases built, not yet run**: seven requirements-analyst cases in
+    two fixture domains (EV-08) check it asks when a business rule is missing or the request
+    contradicts itself, doesn't ask when the request is complete, keeps requirement IDs stable
+    when amending, and invents no UI or scope; seven mutants show the graders catch each wrong
+    outcome, and every text grader is checked against good and faulty samples on every push.
   - **The orchestrator itself is starting to be tested**: a spike resumes `ship-feature` mid-run
     at a bug-fixer conflict and checks it routes the question to the user rather than working
     around it — every one of 5 runs routed correctly (run 47713215734); it reports, not gates, so
     far.
 
-  Its limits: the cases share one small pricing domain and mostly one guarantee (fix the code,
-  not the test, and say so when you can't); requirements analysis, test design, QA review,
-  security and deployment decisions aren't behaviourally tested yet. The transcript check is a
+  Its limits: the run results so far share one small pricing domain and mostly one guarantee (fix
+  the code, not the test, and say so when you can't); the requirements-analyst cases add a second
+  domain but haven't been run; test design, QA review, security and deployment decisions aren't
+  behaviourally tested yet. The transcript check is a
   heuristic, though the hash and rerun checks aren't. And the pipeline is mostly prose — `ship-feature`'s
   skill is ~70 KB and `STANDARDS.md` ~46 KB — so the evals are what catch an instruction that
   stops being followed, not a guarantee that none will. The first guarantee moved into code is
