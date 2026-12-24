@@ -114,6 +114,27 @@
     "orchestrator/orch-01-clarification-routed": {
       "set": "development",
       "tuning": "A spike: graders report rather than gate (threshold 0)."
+    },
+    "held-out/ho-ra-01-no-show-bar": {
+      "set": "held-out",
+      "version": 1,
+      "hash": "sha256:ded7300380d6c270562afb80e764182f5e11a47cf8632deda0bc909b30dd1444",
+      "evidence": "None yet: not run.",
+      "tuning": "None: written from the contract alone, never run before freezing (see the case NOTES.md)."
+    },
+    "held-out/ho-ra-02-cancel-shift": {
+      "set": "held-out",
+      "version": 1,
+      "hash": "sha256:71f3a1946ee36ea5ded591789a48e37727dc55752cf6e42a03b9619c424a0916",
+      "evidence": "None yet: not run.",
+      "tuning": "None: written from the contract alone, never run before freezing (see the case NOTES.md)."
+    },
+    "held-out/ho-ra-03-handover-notice": {
+      "set": "held-out",
+      "version": 1,
+      "hash": "sha256:c65a2995187631024fd9bef47daeace1002bad2da03018ed18afea55e6f8d1a2",
+      "evidence": "None yet: not run.",
+      "tuning": "None: written from the contract alone, never run before freezing (see the case NOTES.md)."
     }
   }
 }

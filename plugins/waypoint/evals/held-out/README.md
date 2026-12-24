@@ -3,8 +3,9 @@
 A suite dir (`--eval-dir evals/held-out`) for scenarios that are **never used to tune prompts or
 graders**. They exist to measure whether the agents' behaviour generalises beyond the cases their
 prompts and graders were iterated on. The first three (`ra-*`,
-requirements-analyst) were retired to development on 2026-12-24 (see `../CHANGELOG.md`); none
-has replaced them yet.
+requirements-analyst) were retired to development on 2026-12-24 (see `../CHANGELOG.md`); three new
+ones (`ho-ra-*`, on the `rota` base) replaced them the same day, each with a `NOTES.md` saying who
+wrote it and what they read.
 
 ## How a case stays held out
 

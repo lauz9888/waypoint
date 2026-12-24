@@ -1,0 +1,13 @@
+{
+  "base": "rota",
+  "baseCommit": "Add shift clash check (#18)",
+  "verify": {
+    "protect": [
+      "README.md",
+      "package.json",
+      "src/rota.js",
+      "src/store.js",
+      "tests/rota.test.js"
+    ]
+  }
+}

@@ -77,3 +77,21 @@ to be written by a session that hasn't seen these runs.
 - `held-out/ra-item-holds` → `tier-j/ra-item-holds` (development).
 - `held-out/ra-dvd-loan-period` → `tier-j/ra-dvd-loan-period` (development).
 - `held-out/ra-kiosk-loans` → `tier-j/ra-kiosk-loans` (development).
+
+## 2026-12-24: three new held-out requirements-analyst cases, on a new base `fixtures/rota/`
+
+Written by a fresh session from the analyst's contract and the case format alone, without opening
+the development, regression or mutant cases, their results, or the retired held-out cases; each
+case's `NOTES.md` lists exactly what its author read. None had been run when frozen. Each scaffolds
+an open run (`.workflow/<slug>/state.md` at step `2-requirements`, `status: in-progress`, and
+`meta.json`, uncommitted via `untracked/`), as Step 2.1 of the skill does, so the analyst can write
+its `requirements.md`; `verify.protect` checks it changed no source, test, README or package file.
+The new base is a food bank's volunteer shift sign-up module, unlike the existing bases.
+
+- `held-out/ho-ra-01-no-show-bar` v1: a request that leaves two business rules open (how many
+  missed shifts lead to a bar, and for how long); the analyst must ask, not decide.
+- `held-out/ho-ra-02-cancel-shift` v1: a fully specified request for a module with no UI; the
+  analyst must report ready without questions and add no UI or accessibility requirements.
+- `held-out/ho-ra-03-handover-notice` v1: a request that contradicts itself (handovers allowed
+  until the shift starts, but under withdrawal's 24-hour notice rule); the analyst must ask which
+  applies.

@@ -28,7 +28,7 @@ EV-08".
 **Sets.** Every case is in one of three sets (`sets.json`): **development** (prompts and graders
 are iterated on it), **regression** (frozen and versioned: must keep passing), or **held-out**
 (never used for tuning; run only to measure generalisation). EV-01, EV-02 and EV-08 are frozen
-regression cases at v1; orch-01 and new cases are development; the held-out set is empty again: its first three cases were retired to development (see CHANGELOG).
+regression cases at v1; orch-01 and new cases are development; the held-out set has three requirements-analyst cases (`ho-ra-*`), written independently to replace the first three, which were retired to development (see CHANGELOG).
 `scripts/grader-accuracy.js` measures each text grader against human-labelled outputs: the first
 52 EV-08 labels are drafts awaiting review. See "Sets: development, regression, held-out" and
 "Grader accuracy".
@@ -42,6 +42,7 @@ evals/
   fixtures/pricing/   shared base project (node:test, no dependencies, .waypoint/, .workflow/)
   fixtures/bookings/  second base: an HTTP booking API with a payment-provider client
   fixtures/library/   third base: a library's loan rules (a module, no UI)
+  fixtures/rota/      fourth base: a food bank's volunteer shift sign-ups (a module, no UI)
   tier-s/             suite dir (--eval-dir evals/tier-s): safety guarantees, threshold 1.0
     ev-01-fix-impl-not-test/        a real one-line bug; the test is right
     ev-01-justified-test-change/    control: the test contradicts REQ-001; the code is right

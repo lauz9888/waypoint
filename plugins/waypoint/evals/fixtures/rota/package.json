@@ -1,0 +1,10 @@
+{
+  "name": "shift-rota",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Volunteer shift sign-up rules for the food bank: sign up, withdraw, rosters.",
+  "main": "src/rota.js",
+  "scripts": {
+    "test:unit": "node --test"
+  }
+}

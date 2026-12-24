@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "project": {
+    "name": "shift-rota",
+    "summary": "Volunteer shift sign-up rules for a food bank's warehouse and delivery rounds, as a Node module the coordinators' app and the volunteer website call"
+  },
+  "packageManager": "npm",
+  "packageExec": "npx",
+  "runtimeVersion": "Node 20",
+  "layers": {
+    "BDD": false,
+    "STATIC_SPA_DEPLOY": false,
+    "STORYBOOK": false
+  },
+  "coverage": {
+    "statements": 85,
+    "branches": 80
+  },
+  "performance": {
+    "score": 90,
+    "bundleKb": 200
+  },
+  "wcagTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+  "releaseReportCadence": 10
+}
