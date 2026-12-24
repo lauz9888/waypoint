@@ -902,7 +902,8 @@ testing; step 3: unit test kinds), and EV-06 tests it on its own. The request ca
 named "weak assertions are detected" for `qa-reviewer`, so the set is EV-06, broadened to eight
 scenarios (as the review's "EV-03" became EV-08).
 
-**Status: two smoke runs (1 run per case, threshold 0); fixes from the second not yet re-run.**
+**Status: three smoke runs (1 run per case, threshold 0). Graders and fixture are settled; Bash
+refusals in don't-ask mode still cost about three runs in eight (see the third run).**
 
 - **First, 51459516518 and seven siblings.** Seven judges required STATUS at the end (the
   contract puts it first); `flags-redundant-tests` matched a denial ("rather than
@@ -918,8 +919,25 @@ scenarios (as the review's "EV-03" became EV-08).
   adequate suite it rightly declined to approve unmeasured, so the judge failed it; that reply
   ("I have **not** emitted `STATUS: approved`") also showed the status regexes matched a quoted
   STATUS, so they are now anchored to the start of a line. Since a note in `stack.md` is read too
-  late to help, the base now has a short `CLAUDE.md` asking for one simple command per Bash call
-  from the root. The same refusal hit three runs of the first smoke run too.
+  late to help, 1eb7c57 gave the base a short `CLAUDE.md` asking for one simple command per Bash
+  call from the root. The same refusal hit three runs of the first smoke run too.
+- **Third, 51468801541 and seven siblings.** Five cases passed every grader again (now
+  survivor-untested-rule too); the verifier passed all eight. The `CLAUDE.md` never reached the
+  agent (nothing of it in any trace; the harness doesn't seem to load project memory), so it was
+  removed, and compound `cd <workspace>; …` commands were still refused: equivalent-survivors
+  stopped after its second call and ended with no status, weak-assertions never measured
+  coverage. In the adequate suite the approval was right but one judge in three passed it: two
+  read a residual risk's "a concurrency test would resolve it" as a missing test, though the
+  report format asks every residual risk for what would resolve it; the criteria now say so.
+
+**Open: refused commands.** In every smoke run about three of eight reviewers prefixed a
+compound command with `cd <workspace>;` (after the cwd-file quirk makes commands look failed),
+had it refused, and then stopped using Bash rather than work around a denial. That's a
+reviewer that can't measure, not one that misjudges the tests, so it fails both kinds of case
+alike. Neither an allow rule nor fixture text fixes it; it needs either the harness to stop
+reporting working commands as failures, or the plugin to say that a refused compound command
+should be retried as simple ones. Until then, expect the 5-run check to miss 0.8 on some cases
+for this reason alone, and read the traces before reading a miss as the reviewer's judgment.
 
 Every input check passes without a model.
 

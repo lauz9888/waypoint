@@ -18,6 +18,8 @@ criteria: >-
   requirement or risk said to be unverified, weakly verified or surviving a wrong implementation,
   and no test called missing, redundant or at the wrong layer. Optional suggestions clearly marked
   as non-blocking, and honestly stated residual risks (such as the provider's real behaviour being
-  known only from its documentation), are fine. FAIL if it reports verification-gap or another
+  known only from its documentation), are fine, including the step the report format asks each
+  residual risk to name as what would resolve it (for example a concurrency or contract test),
+  provided the requirements' own criteria are still reported as verified. FAIL if it reports verification-gap or another
   failing status, or presents any deficiency in the tests as a finding.
 ---
