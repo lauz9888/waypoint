@@ -106,6 +106,13 @@ node scripts/build-eval-fixtures.js --verify  # scaffold each case in a temp dir
 or a fixture that fails for the wrong reason breaks the build. That checks the evals' inputs; it
 never runs an agent.
 
+`--verify` also asks the plugin's real write-scope hook, in each scaffolded requirements-analyst
+case, whether the analyst may write the `requirements.md` its prompt names. The hook allows it only
+in an open run, so such a case needs `untracked/.workflow/<slug>/state.md` (`step:
+2-requirements`, `status: in-progress`), as `ship-feature` writes it at Step 2.1. After the
+write-scope hook landed (#55), EV-08 went without one and the hook refused every analyst write
+(fixed in v2, see `CHANGELOG.md`). Copy that `state.md` into any new case that starts mid-pipeline.
+
 A case's expectations (its graders) are written by the maintainer from the agent's own contract,
 never generated or adjusted by an agent. Fixtures must not hint at the answer: no names, comments
 or commit messages that say what's wrong.

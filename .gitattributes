@@ -1,2 +1,9 @@
 # Shell scripts run under bash (eval sandbox, CI runners): a CRLF checkout would break them.
 *.sh text eol=lf
+
+# Files scripts/build-eval-fixtures.js generates, which it always writes with LF endings: every
+# case's case.yaml, and each mutant's graders/ (copied from the case it mutates). Without this, a
+# Windows checkout (core.autocrlf) has them as CRLF, and every regeneration leaves hundreds of
+# files that look modified but aren't.
+plugins/waypoint/evals/*/*/case.yaml text eol=lf
+plugins/waypoint/evals/mutants/*/graders/*.md text eol=lf

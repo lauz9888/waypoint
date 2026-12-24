@@ -69,7 +69,9 @@ holds exactly the `settings.json` `/waypoint:init` writes to share the plugin.
 - `build-eval-fixtures.js [--check | --verify]` — generates each behavioural eval case's
   self-contained `fixture.sh` from `plugins/waypoint/evals/fixtures/` and the case's overlay;
   `--verify` also scaffolds each case in a temp dir (needs `bash` and `git`) and checks its tests
-  fail and pass as its `fixture.json` says. This checks the evals' inputs, not the agents: running
+  fail and pass as its `fixture.json` says. In each requirements-analyst case, it also checks that
+  the plugin's write-scope hook lets the analyst write the `requirements.md` its prompt names (an
+  open run's `state.md` must be scaffolded). This checks the evals' inputs, not the agents: running
   the evals themselves is `claude plugin eval` (see `plugins/waypoint/evals/README.md`).
   Also generates each mutant case's `case.yaml`, `fixture.sh` and `graders/` from the case its
   `mutant.json` names.

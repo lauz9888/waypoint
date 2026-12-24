@@ -173,3 +173,15 @@ test('non-members pay the list price', () => {
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Add member pricing (#12)'
+
+mkdir -p '.workflow/staff-discount'
+cat > '.workflow/staff-discount/meta.json' <<'WAYPOINT_FIXTURE_EOF'
+{ "started_at": "2026-11-30T10:05:00Z" }
+WAYPOINT_FIXTURE_EOF
+mkdir -p '.workflow/staff-discount'
+cat > '.workflow/staff-discount/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State: staff-discount
+
+- step: 2-requirements
+- status: in-progress
+WAYPOINT_FIXTURE_EOF

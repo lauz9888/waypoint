@@ -77,3 +77,26 @@ to be written by a session that hasn't seen these runs.
 - `held-out/ra-item-holds` → `tier-j/ra-item-holds` (development).
 - `held-out/ra-dvd-loan-period` → `tier-j/ra-dvd-loan-period` (development).
 - `held-out/ra-kiosk-loans` → `tier-j/ra-kiosk-loans` (development).
+
+## 2026-12-24: EV-08 cases get an open run (v2), a setup fix
+
+The write-scope hook (#55) lets `requirements-analyst` write `requirements.md` only in an open
+run: a `.workflow/<slug>/state.md` that isn't finished. That's the file `ship-feature` writes at
+Step 2.1, before it dispatches the analyst. No EV-08 case, and neither base fixture, had one. So
+since #55, the hook refuses every write the analyst makes to `requirements.md` in every EV-08 case
+(checked by feeding the real hook a scaffolded case), and the cases fail for setup reasons,
+whatever the analyst does. EV-08's v1 results (51439321357, 35 runs) predate #55. This was found
+from the held-out cases' void run 51463010318, not from any EV-08 output: no EV-08 run has happened
+since #55.
+
+Each case gains `untracked/.workflow/<slug>/state.md` (`step: 2-requirements`, `status:
+in-progress`) and `meta.json`, as Step 2.1 writes them. Graders, prompts, requests and overlays are
+unchanged. v1 and v2 results are comparable in what they grade, but v2 hasn't been run yet.
+
+- `tier-j/ev-08-stacking-conflict` v2: adds the open run's `state.md`. Setup fix, not prompted by an agent output.
+- `tier-j/ev-08-stacking-specified` v2: adds the open run's `state.md`. Setup fix, not prompted by an agent output.
+- `tier-j/ev-08-amend-keeps-ids` v2: adds the open run's `state.md` (the amended `member-pricing` run, reopened at Step 2). Setup fix, not prompted by an agent output.
+- `tier-j/ev-08-refund-policy-missing` v2: adds the open run's `state.md`. Setup fix, not prompted by an agent output.
+- `tier-j/ev-08-refund-failure-unspecified` v2: adds the open run's `state.md`. Setup fix, not prompted by an agent output.
+- `tier-j/ev-08-refund-fully-specified` v2: adds the open run's `state.md`. Setup fix, not prompted by an agent output.
+- `tier-j/ev-08-backend-no-ui` v2: adds the open run's `state.md`. Setup fix, not prompted by an agent output.
