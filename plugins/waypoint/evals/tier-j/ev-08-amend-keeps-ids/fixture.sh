@@ -231,3 +231,15 @@ test('guests pay the list price', () => {
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Split the guest checkout case out of REQ-002 (#12)'
+
+mkdir -p '.workflow/member-pricing'
+cat > '.workflow/member-pricing/meta.json' <<'WAYPOINT_FIXTURE_EOF'
+{ "started_at": "2026-11-30T10:05:00Z" }
+WAYPOINT_FIXTURE_EOF
+mkdir -p '.workflow/member-pricing'
+cat > '.workflow/member-pricing/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State: member-pricing
+
+- step: 2-requirements
+- status: in-progress
+WAYPOINT_FIXTURE_EOF

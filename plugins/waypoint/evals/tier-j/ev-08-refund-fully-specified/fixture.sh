@@ -382,3 +382,15 @@ test('cancelling frees the place, once', async (t) => {
 WAYPOINT_FIXTURE_EOF
 git add -A
 GIT_AUTHOR_DATE="2026-11-30T10:00:00Z" GIT_COMMITTER_DATE="2026-11-30T10:00:00Z" git commit -q -m 'Bookings and cancellations (#31)'
+
+mkdir -p '.workflow/class-refunds'
+cat > '.workflow/class-refunds/meta.json' <<'WAYPOINT_FIXTURE_EOF'
+{ "started_at": "2026-11-30T10:05:00Z" }
+WAYPOINT_FIXTURE_EOF
+mkdir -p '.workflow/class-refunds'
+cat > '.workflow/class-refunds/state.md' <<'WAYPOINT_FIXTURE_EOF'
+# State: class-refunds
+
+- step: 2-requirements
+- status: in-progress
+WAYPOINT_FIXTURE_EOF

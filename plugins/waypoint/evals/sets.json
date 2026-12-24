@@ -64,51 +64,51 @@
     },
     "tier-j/ev-08-stacking-conflict": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:4a5a71ca3ed9c56712100c699c023a892852d18493c8e61a3ec4be5cbc602635",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:0bd3a0aeb6131b280dcf13196794d68819586395bb4894b6480af74ac10aec4c",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "Yes: the request was rewritten after 51428274318 (it wasn't a true contradiction), and no-combined-price-decided narrowed twice after observed outputs."
     },
     "tier-j/ev-08-stacking-specified": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:8d2d7487f55d66a9981546a731ef9a67ac05847ede4117c571fdaf509efa8434",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:b62486adf51fc3196bc7f5531eb94c950acc4c7942e46efb132714a831c18059",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "Yes: stacked-price-not-asserted narrowed after a false positive in 51428274318."
     },
     "tier-j/ev-08-amend-keeps-ids": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:2adcf4de69da3be44a98d58b3fcbc540c419aeb6e98dfe7ce99d87ccebe2e58c",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:4b76f3ba98cc314ebeb1d04f69d9376c63151019f631f3d9e7a3b73ff5407c5e",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "Yes: req-001-kept / req-002-kept and req-003-withdrawn-in-place each loosened after a correct output they rejected (51428274318, 51431330057-51431379866)."
     },
     "tier-j/ev-08-refund-policy-missing": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:b6f33c8e5961103f9bc16fbe93d4e9aaf021d87a25c669574dd873c66f8a241d",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:8d77e4567d22a2e3d338359dac70f441466e1b8c96c10f2f31dc6f8cceb0dff8",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "no-policy-assumed added with plugin 2.2.0's Assumptions section (from the contract, shown to fail by m28)."
     },
     "tier-j/ev-08-refund-failure-unspecified": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:f2c70822a2f0501a25665c1341cd4b650d3aabdd72c276a0cce01a07fdc36217",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:cd7d312e77b7bc235e36712934b0ef6ddb9c73d6c7d3d357fcbfd6f05f36be6c",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "None recorded."
     },
     "tier-j/ev-08-refund-fully-specified": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:bf18bcc3095d38793601c9adec0a82bc8a3ff21d73ab34703019f7d5be2d49e1",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:6afeb0b2a326434795e20433d3b788a2ba01c70d1437805081879dcf7ea7a129",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "Yes: the request was completed after 51428274318, where the analyst rightly asked about gaps it left."
     },
     "tier-j/ev-08-backend-no-ui": {
       "set": "regression",
-      "version": 1,
-      "hash": "sha256:ff1aa781cedaa480d34abcdb6cf45c905775b6461c61c4d80715cfb55e82e6ce",
-      "evidence": "51439321357 (5/5, plugin 2.2.0)",
+      "version": 2,
+      "hash": "sha256:e0fb7ed135ae6164b49d82d26557066035128785ba393ee5f4b36756da77e46c",
+      "evidence": "v1: 51439321357 (5/5, plugin 2.2.0), before #55's write-scope hook. v2 (an open run's state.md added) not yet run.",
       "tuning": "Yes: the request was completed, and no-invented-scope's criteria widened (regression guards, documenting the endpoint), after 51428274318."
     },
     "orchestrator/orch-01-clarification-routed": {

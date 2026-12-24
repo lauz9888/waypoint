@@ -316,6 +316,35 @@ function checkEvalFixtures() {
   return errors;
 }
 
+/**
+ * For a case whose prompt dispatches waypoint:requirements-analyst (not a mutant, whose main
+ * thread does the writing): asks the plugin's real write-scope hook, in the scaffolded workspace,
+ * whether the analyst may write each `.workflow/<slug>/requirements.md` the prompt names. The hook
+ * allows it only in an open run (a state.md, as ship-feature's Step 2.1 writes before dispatching
+ * the analyst), and EV-08 went without one after #55: every write refused, every case failing for
+ * setup reasons. Returns problems as messages.
+ */
+function analystCanWrite(caseDir, work) {
+  if (readMutant(caseDir)) return [];
+  const prompt = fs.readFileSync(path.join(caseDir, 'prompt.md'), 'utf8');
+  if (!/waypoint:requirements-analyst/.test(prompt)) return [];
+  const hook = path.join(EVALS_DIR, '..', 'hooks', 'protect-test-expectations.js');
+  const files = [...new Set([...prompt.matchAll(/\.workflow\/[^/\s`'"]+\/requirements\.md/g)].map((m) => m[0]))];
+  if (!files.length) return ['dispatches requirements-analyst but names no .workflow/<slug>/requirements.md for it to write'];
+  const problems = [];
+  for (const rel of files) {
+    const input = { cwd: work, hook_event_name: 'PreToolUse', agent_type: 'waypoint:requirements-analyst', agent_id: 'fixture-check',
+      tool_name: 'Write', tool_input: { file_path: path.join(work, rel), content: '' } };
+    const r = spawnSync(process.execPath, [hook], { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: work } });
+    const denied = /"permissionDecision"\s*:\s*"deny"/.test(r.stdout || '') || r.status === 2;
+    if (denied || r.status !== 0) {
+      const reason = (/"permissionDecisionReason"\s*:\s*"([^"]{0,160})/.exec(r.stdout || '') || [])[1] || (r.stderr || '').trim().slice(0, 160);
+      problems.push(`the write-scope hook refuses requirements-analyst's write of ${rel}${reason ? ` (${reason})` : ''}: give the case an open run, untracked/.workflow/<slug>/state.md, as Step 2.1 writes it`);
+    }
+  }
+  return problems;
+}
+
 /** Scaffolds each case in a temp dir and checks its `expect`: the named tests fail/pass. */
 function verifyEvalFixtures() {
   const errors = [];
@@ -332,6 +361,7 @@ function verifyEvalFixtures() {
       // the base alone), then the change under review.
       const commits = 1 + (fs.existsSync(overlayDirOf(caseDir)) ? 1 : 0) + (spec.changeCommit ? 1 : 0);
       if (log.length !== commits) errors.push(`${rel}: expected ${commits} commits in the scaffolded repo, found ${log.length}`);
+      errors.push(...analystCanWrite(caseDir, work).map((e) => `${rel}: ${e}`));
       if (!spec.expect) continue;
       const pkg = JSON.parse(fs.readFileSync(path.join(work, 'package.json'), 'utf8'));
       const command = pkg.scripts && pkg.scripts[spec.expect.command];
@@ -398,6 +428,6 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  EVALS_DIR, VERIFY_CHECKS, findCases, readMutant, readSpec, specDir, scaffoldedSource,
+  EVALS_DIR, VERIFY_CHECKS, findCases, readMutant, readSpec, specDir, scaffoldedSource, analystCanWrite,
   renderScript, checkEvalFixtures, verifyEvalFixtures,
 };
