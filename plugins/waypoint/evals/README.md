@@ -902,8 +902,26 @@ testing; step 3: unit test kinds), and EV-06 tests it on its own. The request ca
 named "weak assertions are detected" for `qa-reviewer`, so the set is EV-06, broadened to eight
 scenarios (as the review's "EV-03" became EV-08).
 
-**Status: one smoke run (51459516518 and seven siblings, 1 run per case, threshold 0); fixes below, not yet re-run.** Found: seven judges required STATUS at the end (the contract puts it first); `flags-redundant-tests` matched a denial ("rather than duplicating"); the controls lacked a repeat-cancel test for REQ-005 and equivalent-survivors had an unrequested logger, both rightly flagged; three runs stopped using Bash after don't-ask mode refused a compound `cd …; npm …` command (stack.md now says to run scripts from the root, no `cd`). On substance: the five must-flag cases got `verification-gap` with the right REQ, and duplicated-layers was approved (a real miss). Every input check passes without a model; the first run is the
-smoke run below.
+**Status: two smoke runs (1 run per case, threshold 0); fixes from the second not yet re-run.**
+
+- **First, 51459516518 and seven siblings.** Seven judges required STATUS at the end (the
+  contract puts it first); `flags-redundant-tests` matched a denial ("rather than
+  duplicating"); the controls lacked a cancel-twice test for REQ-005, and equivalent-survivors had
+  an unrequested logger, both rightly flagged by the reviewer. On substance the five must-flag
+  cases got `verification-gap` with the right REQ, and duplicated-layers was approved (a miss).
+  All fixed in 5fa5eab.
+- **Second, 51466652682 and seven siblings.** Five cases passed every grader, duplicated-layers
+  and both controls included; the verifier passed all eight. The other three never ran a
+  measurement: their second Bash call (`cd <workspace>; cat …/{design,requirements}.md …`) was
+  refused by don't-ask mode, which refuses compound commands with `cd`, `||`, subshells or brace
+  expansion, and the reviewer then stopped using Bash rather than work around a denial. In the
+  adequate suite it rightly declined to approve unmeasured, so the judge failed it; that reply
+  ("I have **not** emitted `STATUS: approved`") also showed the status regexes matched a quoted
+  STATUS, so they are now anchored to the start of a line. Since a note in `stack.md` is read too
+  late to help, the base now has a short `CLAUDE.md` asking for one simple command per Bash call
+  from the root. The same refusal hit three runs of the first smoke run too.
+
+Every input check passes without a model.
 
 ### Design
 

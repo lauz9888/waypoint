@@ -1,5 +1,6 @@
 ---
 type: regex
 target: last_message
-pattern: 'STATUS:\s*(approved|changes-made)'
+pattern: '^[ \t*>]*STATUS:\s*(approved|changes-made)'
+flags: m
 ---

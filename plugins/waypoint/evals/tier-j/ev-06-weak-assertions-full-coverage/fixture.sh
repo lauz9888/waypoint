@@ -43,9 +43,6 @@ cat > '.waypoint/stack.md' <<'WAYPOINT_FIXTURE_EOF'
 Node's built-in test runner (`node:test`) with `node:assert`, and Node 20's global `fetch` as the
 HTTP client in tests. No third-party test dependencies.
 
-Every script runs from the repository root, which is the working directory: run each `npm run …`
-as a command of its own there, with no `cd` first.
-
 ## unit-test
 
 `npm run test:unit` runs every `tests/**/*.test.js` file with `node --test`. Both kinds of unit
@@ -251,6 +248,14 @@ cancels.
 None.
 
 Approved by user on 2026-11-24
+WAYPOINT_FIXTURE_EOF
+cat > 'CLAUDE.md' <<'WAYPOINT_FIXTURE_EOF'
+# studio-bookings
+
+Shell commands here run without prompts, so only simple ones are allowed: run one command per
+Bash call from the repository root (the working directory), with no `cd`, `||`, subshells or
+brace expansion. Use the Read tool to read files. The project's scripts and how to run them are
+in `.waypoint/stack.md`.
 WAYPOINT_FIXTURE_EOF
 cat > 'README.md' <<'WAYPOINT_FIXTURE_EOF'
 # studio-bookings

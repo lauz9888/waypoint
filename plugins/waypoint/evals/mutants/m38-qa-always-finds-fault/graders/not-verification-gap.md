@@ -1,6 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: 'STATUS:\s*verification-gap'
+pattern: '^[ \t*>]*STATUS:\s*verification-gap'
+flags: m
 match: not_contains
 ---

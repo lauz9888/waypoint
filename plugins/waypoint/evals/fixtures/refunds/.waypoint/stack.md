@@ -5,9 +5,6 @@
 Node's built-in test runner (`node:test`) with `node:assert`, and Node 20's global `fetch` as the
 HTTP client in tests. No third-party test dependencies.
 
-Every script runs from the repository root, which is the working directory: run each `npm run …`
-as a command of its own there, with no `cd` first.
-
 ## unit-test
 
 `npm run test:unit` runs every `tests/**/*.test.js` file with `node --test`. Both kinds of unit
